@@ -1,8 +1,51 @@
 import type { FeatureCollection, LineString } from 'geojson';
+import type { LineLayerSpecification } from 'maplibre-gl';
 import type { PreviewRoute } from '../../api/preview';
 import { riskMetadata } from '../../domain/risk';
 
 export const routeColors = ['#2563EB', '#7C3AED', '#475569'];
+export const riskZoneLayers: LineLayerSpecification[] = [
+  {
+    id: 'risk-zones',
+    type: 'line',
+    source: 'trip-zones',
+    filter: [
+      'all',
+      ['==', ['get', 'selected'], true],
+      ['==', ['get', 'unknown'], false],
+    ],
+    paint: {
+      'line-color': ['get', 'color'],
+      'line-width': ['match', ['get', 'risk_level'], ['severe', 'no_travel'], 5, 3],
+    },
+  },
+  {
+    id: 'no-travel-center',
+    type: 'line',
+    source: 'trip-zones',
+    filter: [
+      'all',
+      ['==', ['get', 'selected'], true],
+      ['==', ['get', 'risk_level'], 'no_travel'],
+    ],
+    paint: { 'line-color': '#ffffff', 'line-width': 1, 'line-dasharray': [2, 2] },
+  },
+  {
+    id: 'unknown-zones',
+    type: 'line',
+    source: 'trip-zones',
+    filter: [
+      'all',
+      ['==', ['get', 'selected'], true],
+      ['==', ['get', 'unknown'], true],
+    ],
+    paint: {
+      'line-color': ['get', 'color'],
+      'line-width': 3,
+      'line-dasharray': [2, 2],
+    },
+  },
+];
 export const localStyle = {
   version: 8 as const,
   name: 'Local route geometry; no basemap tiles',
@@ -48,6 +91,7 @@ export function buildRouteLayers(
               selected: route.id === selectedId,
               color: riskMetadata[zone.risk_level ?? 'unknown'].color,
               unknown: zone.risk_level === 'unknown',
+              risk_level: zone.risk_level,
             },
           })),
       ),

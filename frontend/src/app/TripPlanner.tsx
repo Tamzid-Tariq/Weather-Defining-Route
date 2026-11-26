@@ -3,6 +3,7 @@ import { ApiError, previewRoutes, type Place, type RoutePreview } from '../api/p
 import { analyzeRoutes } from '../api/analysis';
 import LocationSearch from '../features/planner/LocationSearch';
 import RoutePreviewResults from '../features/planner/RoutePreviewResults';
+import AnalysisPending from '../features/planner/AnalysisPending';
 import TripDetailsForm, { type TripField } from '../features/planner/TripDetailsForm';
 import {
   cargoError,
@@ -347,6 +348,12 @@ export default function TripPlanner({
                   onClick={() => submitPreview(true)}
                   className="mt-6 min-h-12 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                 >
+                  {state.pending && state.requestAction === 'analysis' && (
+                    <span
+                      aria-hidden="true"
+                      className="mr-2 inline-block size-4 animate-spin rounded-full border-2 border-white/50 border-t-white align-middle motion-reduce:animate-none"
+                    />
+                  )}
                   {state.pending && state.requestAction === 'analysis'
                     ? 'Working…'
                     : 'Analyze routes'}
@@ -408,11 +415,6 @@ export default function TripPlanner({
                     Route-only preview · No weather assessment. Select both locations to
                     enable.
                   </p>
-                  {state.pending && (
-                    <p role="status" className="mt-3 text-sm text-slate-600">
-                      Calculating route alternatives, checkpoints and arrival times…
-                    </p>
-                  )}
                   {state.error && (
                     <div role="alert" className="mt-3 text-sm text-red-700">
                       <p>{state.error}</p>
@@ -462,6 +464,7 @@ export default function TripPlanner({
                 : 'Default mock mode: No live routing or weather services are connected. Live previews are labelled explicitly.'}
             </p>
           </div>
+          {state.pending && <AnalysisPending action={state.requestAction} />}
           {state.preview ? (
             <RoutePreviewResults
               preview={state.preview}

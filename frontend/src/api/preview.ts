@@ -292,6 +292,52 @@ const levels = ['low', 'moderate', 'high', 'severe', 'no_travel', 'unknown'];
 const knownLevels = levels.slice(0, 5);
 const nonnegative = (value: unknown) => number(value) && value >= 0;
 
+/** Check API consistency only; weather classification and ranking stay on the server. */
+export function isEligibleForRecommendation(route: PreviewRoute): boolean {
+  return (
+    route.eligible === true &&
+    route.ineligibility_reasons?.length === 0 &&
+    route.summary?.risk_miles.no_travel === 0 &&
+    route.summary.risk_miles.unknown === 0 &&
+    route.summary.max_risk_level !== 'no_travel' &&
+    route.zones?.every(
+      (zone) => zone.risk_level !== 'no_travel' && zone.risk_level !== 'unknown',
+    ) === true &&
+    route.checkpoints.length >= 2 &&
+    route.checkpoints.every(
+      (point) =>
+        point.risk?.data_status === 'ok' &&
+        point.risk.level !== 'no_travel' &&
+        point.risk.level !== 'unknown' &&
+        point.risk.min_level !== 'no_travel' &&
+        [
+          point.weather?.wind_mph,
+          point.weather?.rain_in_hr,
+          point.weather?.snow_in_hr,
+        ].every(nonnegative) &&
+        (['wind', 'rain', 'snow'] as const).every(
+          (name) =>
+            point.weather_timestamps?.[name] != null &&
+            point.missing_reasons?.[name] === null,
+        ),
+    )
+  );
+}
+
+export function recommendedRoute(
+  result: Recommendation,
+  routes: PreviewRoute[],
+): PreviewRoute | undefined {
+  return result.status === 'recommended'
+    ? routes.find(
+        (route) =>
+          route.id === result.route_id &&
+          route.rank === 1 &&
+          isEligibleForRecommendation(route),
+      )
+    : undefined;
+}
+
 function validSummary(value: unknown): boolean {
   if (!object(value) || !object(value.risk_miles)) return false;
   const buckets = value.risk_miles;
@@ -389,7 +435,7 @@ function validAssessment(value: JsonObject): boolean {
       !number(comparison.runner_up_value))
   )
     return false;
-  return routes.every((route: JsonObject) => {
+  const validRoutes = routes.every((route: JsonObject) => {
     if (
       typeof route.eligible !== 'boolean' ||
       !(
@@ -416,4 +462,14 @@ function validAssessment(value: JsonObject): boolean {
       return false;
     return route.checkpoints.every(validWeather);
   });
+  if (!validRoutes) return false;
+  return (
+    recommendation.status !== 'recommended' ||
+    routes.some(
+      (route: PreviewRoute) =>
+        route.id === recommendation.route_id &&
+        route.rank === 1 &&
+        isEligibleForRecommendation(route),
+    )
+  );
 }

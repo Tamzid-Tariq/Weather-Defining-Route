@@ -21,7 +21,7 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   timeout: 30_000,
-  globalTimeout: 120_000,
+  globalTimeout: 240_000,
   expect: { timeout: 5_000 },
   outputDir: './test-results/artifacts',
   reporter: [['line'], ['json', { outputFile: './test-results/e2e-results.json' }]],

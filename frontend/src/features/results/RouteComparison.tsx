@@ -1,9 +1,9 @@
-import type { PreviewRoute } from '../../api/preview';
+import { isEligibleForRecommendation, type PreviewRoute } from '../../api/preview';
 import { riskMetadata } from '../../domain/risk';
 
 export function routeStatus(route: PreviewRoute): string {
-  if (route.rank === 1) return 'Recommended';
-  if (route.eligible) return 'Eligible';
+  if (isEligibleForRecommendation(route))
+    return route.rank === 1 ? 'Recommended' : 'Eligible';
   return route.ineligibility_reasons?.some(
     (reason) => reason.code === 'NO_TRAVEL_CONDITION',
   )

@@ -5,7 +5,7 @@ import type { GeoJSONSource } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { PreviewRoute, Heatmap } from '../../api/preview';
-import { buildRouteLayers, localStyle } from './layers';
+import { buildRouteLayers, localStyle, riskZoneLayers } from './layers';
 import { riskMetadata } from '../../domain/risk';
 import CheckpointDetails from '../results/CheckpointDetails';
 import {
@@ -178,32 +178,7 @@ export default function RouteMap({
             'line-opacity': ['case', ['get', 'selected'], 1, 0.7],
           },
         });
-        instance.addLayer({
-          id: 'risk-zones',
-          type: 'line',
-          source: 'trip-zones',
-          filter: [
-            'all',
-            ['==', ['get', 'selected'], true],
-            ['==', ['get', 'unknown'], false],
-          ],
-          paint: { 'line-color': ['get', 'color'], 'line-width': 3 },
-        });
-        instance.addLayer({
-          id: 'unknown-zones',
-          type: 'line',
-          source: 'trip-zones',
-          filter: [
-            'all',
-            ['==', ['get', 'selected'], true],
-            ['==', ['get', 'unknown'], true],
-          ],
-          paint: {
-            'line-color': ['get', 'color'],
-            'line-width': 3,
-            'line-dasharray': [2, 2],
-          },
-        });
+        for (const layer of riskZoneLayers) instance.addLayer(layer);
         instance.addLayer({
           id: 'endpoint-markers',
           type: 'symbol',
@@ -505,6 +480,7 @@ export default function RouteMap({
       );
     for (const layer of [
       'risk-zones',
+      'no-travel-center',
       'unknown-zones',
       'checkpoint-dots',
       'checkpoint-icons',

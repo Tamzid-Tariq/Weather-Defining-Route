@@ -2,6 +2,9 @@
 
 import os
 
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_domain_name
+
 from config.environment import load_environment
 
 load_environment()
@@ -13,6 +16,18 @@ ALLOWED_HOSTS = [
     for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if host.strip()
 ]
+
+if os.environ.get("VERCEL") == "1":
+    DEBUG = False
+    # Vercel injects hostnames, not URL patterns. Never allow every *.vercel.app.
+    for name in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+        host = os.environ.get(name, "")
+        try:
+            validate_domain_name(host)
+        except ValidationError:
+            continue
+        if host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(host)
 
 INSTALLED_APPS = ["rest_framework"]
 MIDDLEWARE = [

@@ -4,6 +4,7 @@ import AssessmentSummary from '../results/AssessmentSummary';
 import { riskMetadata } from '../../domain/risk';
 import CheckpointDetails from '../results/CheckpointDetails';
 import RouteComparison from '../results/RouteComparison';
+import RouteWarnings from '../results/RouteWarnings';
 import { createForecastStore } from '../heatmap/forecast';
 import ForecastControls from '../heatmap/ForecastControls';
 import { createPortal } from 'react-dom';
@@ -145,18 +146,7 @@ export default function RoutePreviewResults({
             ? 'Weather values are fictional samples for development.'
             : 'Weather data is normalized from Open-Meteo; hourly precipitation is a proxy for intensity.'}
       </p>
-      {preview.warnings.some((code) => code.startsWith('WEATHER_')) && (
-        <p
-          role="status"
-          className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"
-        >
-          Some weather is unavailable. No data is shown explicitly and incomplete routes
-          are excluded from recommendations.
-          {preview.warnings.includes('WEATHER_QUOTA_EXHAUSTED')
-            ? ' The weather provider quota was reached; retry later.'
-            : ''}
-        </p>
-      )}
+      <RouteWarnings preview={preview} />
       {stale && (
         <p
           role="status"
@@ -205,11 +195,12 @@ export default function RoutePreviewResults({
         </p>
       ) : (
         <>
-          {preview.routes.length < 3 && (
-            <p className="mt-3 text-sm">
-              Only {preview.routes.length} route(s) available for this trip.
-            </p>
-          )}
+          {preview.routes.length < 3 &&
+            !preview.warnings.includes('FEWER_ROUTES_THAN_REQUESTED') && (
+              <p className="mt-3 text-sm">
+                Only {preview.routes.length} route(s) available for this trip.
+              </p>
+            )}
           <div
             className="mt-4 flex flex-wrap gap-2"
             role="group"

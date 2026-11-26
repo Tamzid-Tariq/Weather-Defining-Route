@@ -1,5 +1,12 @@
-import type { PreviewRoute, Recommendation, RiskLevel } from '../../api/preview';
+import {
+  isEligibleForRecommendation,
+  recommendedRoute,
+  type PreviewRoute,
+  type Recommendation,
+  type RiskLevel,
+} from '../../api/preview';
 import { riskMetadata } from '../../domain/risk';
+import RiskMilesBar from './RiskMilesBar';
 
 function routeName(id: string | null, routes: PreviewRoute[]): string {
   const route = routes.find((item) => item.id === id);
@@ -26,6 +33,8 @@ export function recommendationText(
     return 'No route meets the recommendation criteria. Incomplete ETA weather prevents assessment of at least one route.';
   if (result.status === 'no_eligible_route')
     return 'Every route has a No Travel condition. Consider postponing or changing departure time.';
+  if (!recommendedRoute(result, routes))
+    return 'The assessment is inconsistent. No recommendation is available. Please analyze routes again.';
   const criteria = {
     only_eligible_route:
       'is the only eligible route: complete ETA weather and no No Travel conditions',
@@ -53,9 +62,9 @@ export default function AssessmentSummary({
   timeZone?: string;
   departure?: string;
 }) {
-  const recommended = routes.find((route) => route.id === recommendation.route_id);
+  const recommended = recommendedRoute(recommendation, routes);
   const fastest = routes
-    .filter((route) => route.eligible)
+    .filter(isEligibleForRecommendation)
     .toSorted((a, b) => a.duration_seconds - b.duration_seconds)[0];
   const time = (value: string) =>
     new Intl.DateTimeFormat('en-US', {
@@ -66,12 +75,13 @@ export default function AssessmentSummary({
       minute: '2-digit',
       timeZoneName: 'longOffset',
     }).format(new Date(value));
-  const compared = recommendation.comparison
-    ? comparisonValues(
-        recommendation.comparison.recommended_value,
-        recommendation.comparison.runner_up_value,
-      )
-    : null;
+  const compared =
+    recommended && recommendation.comparison
+      ? comparisonValues(
+          recommendation.comparison.recommended_value,
+          recommendation.comparison.runner_up_value,
+        )
+      : null;
   return (
     <section
       aria-label="Weather recommendation and risk distances"
@@ -109,7 +119,7 @@ export default function AssessmentSummary({
             Show recommended route on map
           </button>
         )}
-        {recommendation.comparison && (
+        {recommended && recommendation.comparison && (
           <p className="mt-2">
             Compared with{' '}
             {routeName(recommendation.comparison.runner_up_route_id, routes)}:{' '}
@@ -133,9 +143,9 @@ export default function AssessmentSummary({
           >
             <h3 className="font-semibold">
               Route {String.fromCharCode(65 + route.provider_index)} ·{' '}
-              {route.rank === 1
+              {route.id === recommended?.id
                 ? 'Recommended'
-                : route.eligible
+                : isEligibleForRecommendation(route)
                   ? 'Eligible'
                   : 'Not recommended'}
             </h3>
@@ -166,20 +176,10 @@ export default function AssessmentSummary({
             ))}
             {route.summary && (
               <>
-                <div
-                  className="mt-3 flex h-3 overflow-hidden rounded-full"
-                  aria-hidden="true"
-                >
-                  {(Object.keys(riskMetadata) as RiskLevel[]).map((level) => (
-                    <span
-                      key={level}
-                      style={{
-                        width: `${(route.summary!.risk_miles[level] / route.distance_miles) * 100}%`,
-                        backgroundColor: riskMetadata[level].color,
-                      }}
-                    />
-                  ))}
-                </div>
+                <RiskMilesBar
+                  summary={route.summary}
+                  distanceMiles={route.distance_miles}
+                />
                 <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
                   {(Object.keys(riskMetadata) as RiskLevel[]).map((level) => (
                     <div key={level}>
