@@ -1,5 +1,6 @@
 """Route-only preview: deliberately contains no weather, risk or recommendation."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from apps.geo.eta import checkpoint_etas
@@ -24,7 +25,9 @@ def preview_trip(
     routing: RoutingProvider,
     mode: str,
     canonical_offsets: dict | None = None,
+    check: Callable[[], None] = lambda: None,
 ) -> dict:
+    check()
     routes = routing.get_routes(
         trip["origin"]["coordinates"],
         trip["destination"]["coordinates"],
@@ -32,6 +35,7 @@ def preview_trip(
         TruckProfile(),
         max_routes=3,
     )
+    check()
     interval = trip["checkpoint_interval_miles"]
     if sum(checkpoint_count(r.distance_m, interval) for r in routes) > MAX_CHECKPOINTS:
         raise TooManyCheckpoints("Choose a larger checkpoint interval or shorter trip.")
@@ -42,7 +46,8 @@ def preview_trip(
         else (["FEWER_ROUTES_THAN_REQUESTED"] if len(routes) < 3 else [])
     )
     for route in routes:
-        geometry = RouteGeometry.build(route.geometry, route.distance_m)
+        check()
+        geometry = RouteGeometry.build(route.geometry, route.distance_m, check=check)
         checkpoints = sample_checkpoints(geometry, interval)
         if canonical_offsets is not None:
             canonical_offsets[f"route-{route.provider_index}"] = tuple(
@@ -91,6 +96,7 @@ def preview_trip(
                 "warnings": list(geometry.warnings + times.warnings),
             }
         )
+        check()
     return {
         "provider_mode": mode,
         "assessment": "not_performed",

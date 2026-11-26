@@ -55,9 +55,12 @@ export default function RouteMap({
   const routeBounds = useRef<maplibregl.LngLatBounds | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   selection.current = onSelect;
   useEffect(() => {
     if (!container.current) return;
+    setFailed(false);
+    setReady(false);
     let instance: maplibregl.Map;
     try {
       instance = new maplibregl.Map({
@@ -74,6 +77,19 @@ export default function RouteMap({
       return;
     }
     map.current = instance;
+    let disposed = false;
+    let removed = false;
+    let contextLost = false;
+    let overlaysReady = false;
+    const initializationTimer = window.setTimeout(() => {
+      if (disposed) return;
+      setFailed(true);
+      setReady(false);
+      disposed = true;
+      removed = true;
+      instance.remove();
+      map.current = null;
+    }, 8000);
     instance.addControl(new maplibregl.NavigationControl(), 'top-right');
     instance.addControl(
       new maplibregl.AttributionControl({
@@ -85,226 +101,244 @@ export default function RouteMap({
       'bottom-right',
     );
     instance.on('load', () => {
-      instance.addSource('trip-routes', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-      instance.addSource('trip-zones', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-      instance.addSource('trip-endpoints', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-      instance.addSource('trip-checkpoints', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-      instance.addSource('forecast-areas', {
-        type: 'geojson',
-        promoteId: 'cell_id',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-      for (const [name, letter, color] of [
-        ['origin', 'O', '#0f766e'],
-        ['destination', 'D', '#9f1239'],
-        ...Object.entries(riskMetadata).map(([level, data]) => [
-          `risk-${level}`,
-          data.symbol,
-          data.color,
-        ]),
-      ]) {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 48;
-        const drawing = canvas.getContext('2d');
-        if (!drawing) continue;
-        drawing.beginPath();
-        drawing.arc(24, 24, 19, 0, Math.PI * 2);
-        drawing.fillStyle = color;
-        drawing.fill();
-        drawing.lineWidth = 4;
-        drawing.strokeStyle = '#ffffff';
-        drawing.stroke();
-        drawing.fillStyle = [
-          'risk-low',
-          'risk-moderate',
-          'risk-high',
-          'risk-unknown',
-        ].includes(name)
-          ? '#0f172a'
-          : '#ffffff';
-        drawing.font = 'bold 22px sans-serif';
-        drawing.textAlign = 'center';
-        drawing.textBaseline = 'middle';
-        drawing.fillText(letter, 24, 25);
-        instance.addImage(name, drawing.getImageData(0, 0, 48, 48));
-      }
-      instance.addLayer({
-        id: 'route-casing',
-        type: 'line',
-        source: 'trip-routes',
-        paint: {
-          'line-color': '#fff',
-          'line-width': ['case', ['get', 'selected'], 10, 6],
-        },
-      });
-      instance.addLayer({
-        id: 'route-lines',
-        type: 'line',
-        source: 'trip-routes',
-        paint: {
-          'line-color': ['get', 'color'],
-          'line-width': ['case', ['get', 'selected'], 6, 3],
-          'line-opacity': ['case', ['get', 'selected'], 1, 0.7],
-        },
-      });
-      instance.addLayer({
-        id: 'risk-zones',
-        type: 'line',
-        source: 'trip-zones',
-        filter: [
-          'all',
-          ['==', ['get', 'selected'], true],
-          ['==', ['get', 'unknown'], false],
-        ],
-        paint: { 'line-color': ['get', 'color'], 'line-width': 3 },
-      });
-      instance.addLayer({
-        id: 'unknown-zones',
-        type: 'line',
-        source: 'trip-zones',
-        filter: [
-          'all',
-          ['==', ['get', 'selected'], true],
-          ['==', ['get', 'unknown'], true],
-        ],
-        paint: {
-          'line-color': ['get', 'color'],
-          'line-width': 3,
-          'line-dasharray': [2, 2],
-        },
-      });
-      instance.addLayer({
-        id: 'endpoint-markers',
-        type: 'symbol',
-        source: 'trip-endpoints',
-        layout: {
-          'icon-image': ['get', 'marker'],
-          'icon-size': 0.65,
-          'icon-allow-overlap': true,
-        },
-      });
-      instance.addLayer(
-        {
-          id: 'checkpoint-dots',
-          type: 'circle',
-          source: 'trip-checkpoints',
-          maxzoom: 7,
+      if (disposed) return;
+      window.clearTimeout(initializationTimer);
+      try {
+        instance.addSource('trip-routes', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        instance.addSource('trip-zones', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        instance.addSource('trip-endpoints', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        instance.addSource('trip-checkpoints', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        instance.addSource('forecast-areas', {
+          type: 'geojson',
+          promoteId: 'cell_id',
+          data: { type: 'FeatureCollection', features: [] },
+        });
+        for (const [name, letter, color] of [
+          ['origin', 'O', '#0f766e'],
+          ['destination', 'D', '#9f1239'],
+          ...Object.entries(riskMetadata).map(([level, data]) => [
+            `risk-${level}`,
+            data.symbol,
+            data.color,
+          ]),
+        ]) {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 48;
+          const drawing = canvas.getContext('2d');
+          if (!drawing) continue;
+          drawing.beginPath();
+          drawing.arc(24, 24, 19, 0, Math.PI * 2);
+          drawing.fillStyle = color;
+          drawing.fill();
+          drawing.lineWidth = 4;
+          drawing.strokeStyle = '#ffffff';
+          drawing.stroke();
+          drawing.fillStyle = [
+            'risk-low',
+            'risk-moderate',
+            'risk-high',
+            'risk-unknown',
+          ].includes(name)
+            ? '#0f172a'
+            : '#ffffff';
+          drawing.font = 'bold 22px sans-serif';
+          drawing.textAlign = 'center';
+          drawing.textBaseline = 'middle';
+          drawing.fillText(letter, 24, 25);
+          instance.addImage(name, drawing.getImageData(0, 0, 48, 48));
+        }
+        instance.addLayer({
+          id: 'route-casing',
+          type: 'line',
+          source: 'trip-routes',
           paint: {
-            'circle-color': ['get', 'color'],
-            'circle-radius': 4,
-            'circle-stroke-color': '#ffffff',
-            'circle-stroke-width': 1,
+            'line-color': '#fff',
+            'line-width': ['case', ['get', 'selected'], 10, 6],
           },
-        },
-        'endpoint-markers',
-      );
-      instance.addLayer(
-        {
-          id: 'checkpoint-icons',
+        });
+        instance.addLayer({
+          id: 'route-lines',
+          type: 'line',
+          source: 'trip-routes',
+          paint: {
+            'line-color': ['get', 'color'],
+            'line-width': ['case', ['get', 'selected'], 6, 3],
+            'line-opacity': ['case', ['get', 'selected'], 1, 0.7],
+          },
+        });
+        instance.addLayer({
+          id: 'risk-zones',
+          type: 'line',
+          source: 'trip-zones',
+          filter: [
+            'all',
+            ['==', ['get', 'selected'], true],
+            ['==', ['get', 'unknown'], false],
+          ],
+          paint: { 'line-color': ['get', 'color'], 'line-width': 3 },
+        });
+        instance.addLayer({
+          id: 'unknown-zones',
+          type: 'line',
+          source: 'trip-zones',
+          filter: [
+            'all',
+            ['==', ['get', 'selected'], true],
+            ['==', ['get', 'unknown'], true],
+          ],
+          paint: {
+            'line-color': ['get', 'color'],
+            'line-width': 3,
+            'line-dasharray': [2, 2],
+          },
+        });
+        instance.addLayer({
+          id: 'endpoint-markers',
           type: 'symbol',
-          source: 'trip-checkpoints',
-          minzoom: 7,
+          source: 'trip-endpoints',
           layout: {
             'icon-image': ['get', 'marker'],
-            'icon-size': 0.55,
+            'icon-size': 0.65,
             'icon-allow-overlap': true,
           },
-        },
-        'endpoint-markers',
-      );
-      instance.addLayer(
-        {
-          id: 'forecast-fill',
-          type: 'fill',
-          source: 'forecast-areas',
-          layout: { visibility: 'none' },
-          paint: {
-            'fill-color': [
-              'coalesce',
-              ['feature-state', 'color'],
-              riskMetadata.unknown.color,
-            ],
-            'fill-opacity': 0.4,
-          },
-        },
-        'route-casing',
-      );
-      instance.addLayer(
-        {
-          id: 'forecast-outline',
-          type: 'line',
-          source: 'forecast-areas',
-          layout: { visibility: 'none' },
-          paint: {
-            'line-color': [
-              'case',
-              ['boolean', ['feature-state', 'unknown'], true],
-              '#334155',
-              '#64748b',
-            ],
-            'line-width': [
-              'case',
-              ['boolean', ['feature-state', 'unknown'], true],
-              1.5,
-              0.4,
-            ],
-          },
-        },
-        'route-casing',
-      );
-      for (const layer of ['checkpoint-dots', 'checkpoint-icons']) {
-        instance.on('click', layer, (event) => {
-          const index = event.features?.[0]?.properties?.checkpoint_index;
-          if (typeof index === 'number') checkpointSelection.current?.(index);
         });
-        instance.on('mouseenter', layer, () => {
+        instance.addLayer(
+          {
+            id: 'checkpoint-dots',
+            type: 'circle',
+            source: 'trip-checkpoints',
+            maxzoom: 7,
+            paint: {
+              'circle-color': ['get', 'color'],
+              'circle-radius': 4,
+              'circle-stroke-color': '#ffffff',
+              'circle-stroke-width': 1,
+            },
+          },
+          'endpoint-markers',
+        );
+        instance.addLayer(
+          {
+            id: 'checkpoint-icons',
+            type: 'symbol',
+            source: 'trip-checkpoints',
+            minzoom: 7,
+            layout: {
+              'icon-image': ['get', 'marker'],
+              'icon-size': 0.55,
+              'icon-allow-overlap': true,
+            },
+          },
+          'endpoint-markers',
+        );
+        instance.addLayer(
+          {
+            id: 'forecast-fill',
+            type: 'fill',
+            source: 'forecast-areas',
+            layout: { visibility: 'none' },
+            paint: {
+              'fill-color': [
+                'coalesce',
+                ['feature-state', 'color'],
+                riskMetadata.unknown.color,
+              ],
+              'fill-opacity': 0.4,
+            },
+          },
+          'route-casing',
+        );
+        instance.addLayer(
+          {
+            id: 'forecast-outline',
+            type: 'line',
+            source: 'forecast-areas',
+            layout: { visibility: 'none' },
+            paint: {
+              'line-color': [
+                'case',
+                ['boolean', ['feature-state', 'unknown'], true],
+                '#334155',
+                '#64748b',
+              ],
+              'line-width': [
+                'case',
+                ['boolean', ['feature-state', 'unknown'], true],
+                1.5,
+                0.4,
+              ],
+            },
+          },
+          'route-casing',
+        );
+        for (const layer of ['checkpoint-dots', 'checkpoint-icons']) {
+          instance.on('click', layer, (event) => {
+            const index = event.features?.[0]?.properties?.checkpoint_index;
+            if (typeof index === 'number') checkpointSelection.current?.(index);
+          });
+          instance.on('mouseenter', layer, () => {
+            instance.getCanvas().style.cursor = 'pointer';
+          });
+          instance.on('mouseleave', layer, () => {
+            instance.getCanvas().style.cursor = '';
+          });
+        }
+        instance.on('click', (event) => {
+          if (
+            instance.queryRenderedFeatures(event.point, {
+              layers: ['checkpoint-dots', 'checkpoint-icons'],
+            }).length === 0
+          )
+            checkpointSelection.current?.(null);
+        });
+        instance.on('click', 'route-lines', (event) => {
+          if (
+            instance.queryRenderedFeatures(event.point, {
+              layers: ['checkpoint-dots', 'checkpoint-icons'],
+            }).length
+          )
+            return;
+          const id = event.features?.[0]?.properties?.route_id;
+          if (typeof id === 'string') selection.current(id);
+        });
+        instance.on('mouseenter', 'route-lines', () => {
           instance.getCanvas().style.cursor = 'pointer';
         });
-        instance.on('mouseleave', layer, () => {
+        instance.on('mouseleave', 'route-lines', () => {
           instance.getCanvas().style.cursor = '';
         });
+        overlaysReady = true;
+        setReady(true);
+        setFailed(false);
+      } catch {
+        setReady(false);
+        setFailed(true);
       }
-      instance.on('click', (event) => {
-        if (
-          instance.queryRenderedFeatures(event.point, {
-            layers: ['checkpoint-dots', 'checkpoint-icons'],
-          }).length === 0
-        )
-          checkpointSelection.current?.(null);
-      });
-      instance.on('click', 'route-lines', (event) => {
-        if (
-          instance.queryRenderedFeatures(event.point, {
-            layers: ['checkpoint-dots', 'checkpoint-icons'],
-          }).length
-        )
-          return;
-        const id = event.features?.[0]?.properties?.route_id;
-        if (typeof id === 'string') selection.current(id);
-      });
-      instance.on('mouseenter', 'route-lines', () => {
-        instance.getCanvas().style.cursor = 'pointer';
-      });
-      instance.on('mouseleave', 'route-lines', () => {
-        instance.getCanvas().style.cursor = '';
-      });
-      setReady(true);
     });
     instance.on('error', () => setFailed(true));
+    instance.on('webglcontextlost', () => {
+      contextLost = true;
+      setReady(false);
+      setFailed(true);
+    });
+    instance.on('webglcontextrestored', () => {
+      if (!disposed) setAttempt((value) => value + 1);
+    });
     instance.on('idle', () => {
-      if (!instance.getLayer('route-lines')) return;
+      if (disposed || contextLost || !overlaysReady) return;
+      setFailed(false);
       const rendered = instance.queryRenderedFeatures(undefined, {
         layers: ['route-lines'],
       });
@@ -362,6 +396,7 @@ export default function RouteMap({
       );
     });
     const observer = new ResizeObserver(() => {
+      if (disposed) return;
       instance.resize();
       if (displayBounds.current && !displayBounds.current.isEmpty())
         instance.fitBounds(displayBounds.current, {
@@ -372,12 +407,14 @@ export default function RouteMap({
     });
     observer.observe(container.current);
     return () => {
+      disposed = true;
+      window.clearTimeout(initializationTimer);
       observer.disconnect();
-      instance.remove();
+      if (!removed) instance.remove();
       map.current = null;
       setReady(false);
     };
-  }, [liveBasemap]);
+  }, [liveBasemap, attempt]);
 
   useEffect(() => {
     const instance = map.current;
@@ -526,7 +563,7 @@ export default function RouteMap({
   return (
     <section
       aria-label="All route alternatives on a map"
-      className="mt-5 min-w-0"
+      className="route-map min-w-0"
       onKeyDown={(event) => {
         if (event.key === 'Escape') checkpointSelection.current?.(null);
       }}
@@ -545,6 +582,10 @@ export default function RouteMap({
               onClick={() => {
                 setMode(value);
                 if (value === 'forecast') checkpointSelection.current?.(null);
+                if (window.matchMedia('(max-width: 639px)').matches)
+                  container.current
+                    ?.closest('.planner-workspace')
+                    ?.scrollIntoView({ block: 'start' });
               }}
               className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm aria-pressed:border-blue-600 aria-pressed:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-600"
             >
@@ -561,9 +602,9 @@ export default function RouteMap({
       </p>
       <div
         ref={container}
-        className="h-80 w-full overflow-hidden rounded-xl border border-slate-200"
+        className="native-map h-80 w-full overflow-hidden rounded-xl border border-slate-200"
       />
-      {mode === 'forecast' && heatmap && forecastStore && (
+      {(mode === 'forecast' || failed) && heatmap && forecastStore && (
         <ForecastControls heatmap={heatmap} store={forecastStore} timeZone={timeZone} />
       )}
       {popupNode &&
@@ -582,10 +623,17 @@ export default function RouteMap({
         </p>
       )}
       {failed && (
-        <p role="status" className="mt-2 text-sm text-amber-900">
+        <div role="status" className="mt-2 text-sm text-amber-900">
           Map resources are unavailable. Route and checkpoint values remain available
           below.
-        </p>
+          <button
+            type="button"
+            onClick={() => setAttempt((value) => value + 1)}
+            className="ml-2 min-h-11 rounded-lg border border-amber-800 px-3 font-semibold focus-visible:ring-2 focus-visible:ring-amber-800"
+          >
+            Retry map
+          </button>
+        </div>
       )}
     </section>
   );

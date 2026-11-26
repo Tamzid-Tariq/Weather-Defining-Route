@@ -1,21 +1,35 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from fractions import Fraction
 
 from apps.geo.geometry import Coord
 from apps.risk.rules import valid
 from apps.routing.tomtom import ProviderBadResponse
 
 VARIABLES = ("wind_mph", "rain_in_hr", "snow_in_hr")
+MAX_DECIMAL_DIGITS = 1024
 
 
 @dataclass(frozen=True)
 class Forecast:
     hours: dict[datetime, tuple[dict, dict]]
     failure: str | None = None
+    exact_hours: dict[datetime, dict] | None = None
 
 
-def convert(value: object, unit: str, variable: str) -> float | None:
+def convert_exact(value: object, unit: str, variable: str) -> Fraction | None:
+    # A short JSON token can contain an enormous exponent. Bound exact-number
+    # expansion before constructing a rational; unsupported samples stay missing.
+    if isinstance(value, Decimal):
+        parts = value.as_tuple()
+        if (
+            len(parts.digits) > MAX_DECIMAL_DIGITS
+            or not isinstance(parts.exponent, int)
+            or abs(parts.exponent) > MAX_DECIMAL_DIGITS
+        ):
+            return None
     if not valid(value):
         return None
     divisors = {
@@ -24,11 +38,18 @@ def convert(value: object, unit: str, variable: str) -> float | None:
         "snow": {"inch": "1", "in": "1", "cm": "2.54", "mm": "25.4"},
     }
     divisor = divisors[variable].get(unit) if isinstance(unit, str) else None
-    result = float(Decimal(str(value)) / Decimal(divisor)) if divisor else None
+    result = Fraction(str(value)) / Fraction(divisor) if divisor else None
     return result if valid(result) else None
 
 
-def normalize_forecast(payload: object) -> Forecast:
+def convert(value: object, unit: str, variable: str) -> float | None:
+    value = convert_exact(value, unit, variable)
+    return float(value) if value is not None else None
+
+
+def normalize_forecast(
+    payload: object, *, check: Callable[[], None] = lambda: None
+) -> Forecast:
     try:
         if not isinstance(payload, dict) or payload.get("utc_offset_seconds") != 0:
             raise ProviderBadResponse()
@@ -43,9 +64,11 @@ def normalize_forecast(payload: object) -> Forecast:
             or not isinstance(units, dict)
         ):
             raise ProviderBadResponse()
-        hours = {}
+        hours, exact_hours = {}, {}
         previous = None
         for index, time in enumerate(times):
+            if index % 16 == 0:
+                check()
             stamp = datetime.fromisoformat(time)
             stamp = (
                 stamp.replace(tzinfo=UTC)
@@ -73,7 +96,7 @@ def normalize_forecast(payload: object) -> Forecast:
                     if isinstance(series, list) and index < len(series)
                     else None
                 )
-                value = convert(raw, units.get(name, ""), hazard)
+                value = convert_exact(raw, units.get(name, ""), hazard)
                 reason = (
                     None
                     if value is not None
@@ -85,15 +108,17 @@ def normalize_forecast(payload: object) -> Forecast:
             showers, showers_reason = values["showers"]
             snow, snow_reason = values["snowfall"]
             total_rain = (
-                float(Decimal(str(rain)) + Decimal(str(showers)))
-                if rain is not None and showers is not None
-                else None
+                rain + showers if rain is not None and showers is not None else None
             )
+            exact_hours[stamp] = {
+                "wind_mph": wind,
+                "rain_in_hr": total_rain if valid(total_rain) else None,
+                "snow_in_hr": snow,
+            }
             hours[stamp] = (
                 {
-                    "wind_mph": wind,
-                    "rain_in_hr": total_rain if valid(total_rain) else None,
-                    "snow_in_hr": snow,
+                    key: float(value) if value is not None else None
+                    for key, value in exact_hours[stamp].items()
                 },
                 {
                     "wind": wind_reason,
@@ -101,7 +126,7 @@ def normalize_forecast(payload: object) -> Forecast:
                     "snow": snow_reason,
                 },
             )
-        return Forecast(hours)
+        return Forecast(hours, exact_hours=exact_hours)
     except (KeyError, TypeError, ValueError, OverflowError):
         raise ProviderBadResponse("Unusable forecast response.") from None
 
@@ -114,7 +139,7 @@ def required_window(
     return start, latest.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
 
 
-def align_weather(forecast: Forecast, eta: datetime) -> dict:
+def align_weather(forecast: Forecast, eta: datetime, *, exact: bool = False) -> dict:
     eta = eta.astimezone(UTC)
     hour = eta.replace(minute=0, second=0, microsecond=0)
     targets = {
@@ -128,6 +153,8 @@ def align_weather(forecast: Forecast, eta: datetime) -> dict:
         target = targets[hazard]
         sample = forecast.hours.get(target)
         value = sample[0][field] if sample else None
+        if exact and forecast.exact_hours is not None and sample:
+            value = forecast.exact_hours[target][field]
         weather[field] = value
         timestamps[hazard] = (
             target.isoformat().replace("+00:00", "Z") if value is not None else None
@@ -153,12 +180,15 @@ def align_weather(forecast: Forecast, eta: datetime) -> dict:
 
 
 def normalize_batch(
-    payload: object, points: tuple[Coord, ...]
+    payload: object,
+    points: tuple[Coord, ...],
+    *,
+    check: Callable[[], None] = lambda: None,
 ) -> dict[Coord, Forecast]:
     entries = payload if isinstance(payload, list) else [payload]
     if len(entries) != len(points):
         raise ProviderBadResponse("Forecast location count does not match the request.")
     return {
-        point: normalize_forecast(entry)
+        point: normalize_forecast(entry, check=check)
         for point, entry in zip(points, entries, strict=True)
     }

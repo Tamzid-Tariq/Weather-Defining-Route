@@ -1,6 +1,7 @@
 """WX-01 bounded local metric grid. Pure geometry; no weather, clock or I/O."""
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from apps.geo.geometry import EARTH_RADIUS_M, METERS_PER_MILE, Coord, finite_number
@@ -82,8 +83,12 @@ def intersects_buffer(
 
 
 def build_corridor(
-    routes: tuple[tuple[Coord, ...], ...], max_cells: int = 200
+    routes: tuple[tuple[Coord, ...], ...],
+    max_cells: int = 200,
+    *,
+    check: Callable[[], None] = lambda: None,
 ) -> Corridor:
+    check()
     if (
         type(max_cells) is not int
         or not 1 <= max_cells <= 200
@@ -110,6 +115,7 @@ def build_corridor(
     scale = EARTH_RADIUS_M * math.cos(math.radians(lat0))
 
     def project(point: Coord) -> Coord:
+        check()
         lon = anchor + ((point[0] - anchor + 180) % 360 - 180)
         return scale * math.radians(lon - lon0), EARTH_RADIUS_M * math.radians(
             point[1] - lat0
@@ -135,6 +141,7 @@ def build_corridor(
     ys = tuple(project(p)[1] for p in points)
     width_miles = 25
     for _ in range(24):
+        check()
         width = width_miles * METERS_PER_MILE
 
         def index(value: float, cell_width: float = width) -> int:
@@ -149,6 +156,7 @@ def build_corridor(
         ranges = []
         checks = 0
         for a, b in segments:
+            check()
             x0, x1 = (
                 index(min(a[0], b[0]) - BUFFER_M),
                 index(max(a[0], b[0]) + BUFFER_M),
@@ -167,6 +175,7 @@ def build_corridor(
         retained = set()
         for a, b, x0, x1, y0, y1 in ranges:
             for iy in range(y0, y1 + 1):
+                check()
                 for ix in range(x0, x1 + 1):
                     if (ix, iy) not in retained and intersects_buffer(
                         a,

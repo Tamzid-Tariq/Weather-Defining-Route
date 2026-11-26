@@ -1,8 +1,10 @@
 """The explicit incremental weather-assessment use case; no corridor heatmap yet."""
 
 import os
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
+from apps.analysis.deadline import AnalysisDeadline
 from apps.risk.rules import RULES_VERSION, classify_checkpoint
 from apps.risk.summary import RankedRoute, rank_routes, summarize_route
 from apps.routing.tomtom import ProviderNotConfigured
@@ -86,25 +88,50 @@ def assess_preview(
     )
     points = tuple(tuple(p["coordinates"]) for r in routes for p in r["checkpoints"])
     forecasts = (
-        weather.get_hourly(points, start, end, started + budget.deadline_s)
+        weather.get_hourly(
+            points,
+            start,
+            end,
+            AnalysisDeadline(started + budget.deadline_s).network_end,
+        )
         if points
         else {}
     )
-    return apply_assessment(preview, trip, canonical_offsets, forecasts)
+    return apply_assessment(
+        preview,
+        trip,
+        canonical_offsets,
+        forecasts,
+        check=AnalysisDeadline(started + budget.deadline_s).check,
+    )
 
 
 def apply_assessment(
-    preview: dict, trip: dict, canonical_offsets: dict, forecasts: dict
+    preview: dict,
+    trip: dict,
+    canonical_offsets: dict,
+    forecasts: dict,
+    *,
+    check: Callable[[], None] = lambda: None,
 ) -> dict:
     """The shared ETA classification/ranking stage; grid data never enters it."""
     routes = preview["routes"]
     ranked = []
     for route in routes:
+        check()
         risks = []
         for checkpoint in route["checkpoints"]:
+            check()
             forecast = forecasts[tuple(checkpoint["coordinates"])]
-            aligned = align_weather(forecast, datetime.fromisoformat(checkpoint["eta"]))
+            aligned = align_weather(
+                forecast, datetime.fromisoformat(checkpoint["eta"]), exact=True
+            )
             risk = classify_checkpoint(aligned["weather"], trip["load_weight_lb"])
+            # Classification uses exact normalized values; JSON remains numeric.
+            aligned["weather"] = {
+                key: float(value) if value is not None else None
+                for key, value in aligned["weather"].items()
+            }
             risks.append(risk)
             checkpoint.update(aligned)
             checkpoint["risk"] = risk.as_dict()

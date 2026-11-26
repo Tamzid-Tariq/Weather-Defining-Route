@@ -51,6 +51,10 @@ class OpenMeteo:
     def get_hourly(
         self, points: tuple[Coord, ...], start: datetime, end: datetime, deadline: float
     ) -> dict[Coord, Forecast]:
+        def check() -> None:
+            if time.monotonic() >= deadline:
+                raise ProviderTimeout()
+
         unique = tuple(dict.fromkeys(points))
         if len(unique) > 1000:
             raise WeatherBudgetExceeded()
@@ -86,7 +90,9 @@ class OpenMeteo:
                         break
                     try:
                         payload = self.transport.get(params, deadline)
-                        result.update(normalize_batch(payload, chunk))
+                        normalized = normalize_batch(payload, chunk, check=check)
+                        check()
+                        result.update(normalized)
                         break
                     except ProviderQuotaExhausted:
                         quota_exhausted, failure = True, "QUOTA_EXHAUSTED"

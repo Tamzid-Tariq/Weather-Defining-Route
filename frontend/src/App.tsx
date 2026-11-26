@@ -1,4 +1,5 @@
 import TripPlanner from './app/TripPlanner';
+import RiskRulesDialog from './components/RiskRulesDialog';
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
           <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
             Development preview
           </span>
+          <RiskRulesDialog />
         </div>
       </header>
 

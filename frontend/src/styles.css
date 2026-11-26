@@ -26,3 +26,253 @@ body {
 ::selection {
   background: #dbeafe;
 }
+
+button,
+input,
+select,
+summary,
+a {
+  touch-action: manipulation;
+}
+button:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 3px;
+}
+.planner-workspace {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+}
+.map-pane {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 1rem;
+  background: #e2e8f0;
+}
+.map-slot {
+  min-width: 0;
+}
+.map-slot:empty {
+  display: none;
+}
+.empty-map {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 1rem;
+}
+.empty-map > span {
+  font-size: 3rem;
+  color: #475569;
+}
+.planner-sheet {
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 1rem;
+  background: white;
+  overflow: hidden;
+}
+.sheet-controls {
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+}
+.panel-scroll {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.mobile-snaps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sheet-handle {
+  min-width: 64px;
+  height: 44px;
+  display: grid;
+  place-content: center;
+  touch-action: none;
+}
+.sheet-handle span {
+  width: 36px;
+  height: 4px;
+  border-radius: 4px;
+  background: #64748b;
+}
+.snap-button {
+  min-width: 60px;
+  min-height: 44px;
+  font-size: 0.875rem;
+  border-radius: 0.5rem;
+}
+.snap-button[aria-pressed='true'] {
+  color: #1e40af;
+  background: #dbeafe;
+  font-weight: 600;
+}
+.panel-toggle {
+  display: none;
+  min-height: 44px;
+  padding: 0.5rem;
+  color: #1d4ed8;
+}
+.route-map {
+  padding: 0.75rem;
+}
+.route-map > section[aria-label='Corridor forecast controls'] {
+  max-height: 42dvh;
+  overflow: auto;
+}
+.risk-dialog {
+  margin: auto;
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+.route-map .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+.route-map .maplibregl-ctrl-attrib {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+.route-map .maplibregl-ctrl-attrib a {
+  color: #1e40af;
+  text-decoration: underline;
+}
+.maplibregl-popup-close-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (max-width: 639px) {
+  .planner-workspace {
+    --sheet-height: 48dvh;
+    height: 100dvh;
+    grid-template-rows: minmax(0, 1fr) var(--sheet-height);
+    gap: 0;
+  }
+  .planner-workspace:has(.planner-sheet[data-snap='peek']) {
+    --sheet-height: 76px;
+  }
+  .planner-workspace:has(.planner-sheet[data-snap='full']) {
+    --sheet-height: 86dvh;
+  }
+  .map-pane {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .map-slot,
+  .route-map {
+    height: 100%;
+  }
+  .route-map {
+    display: flex;
+    flex-direction: column;
+  }
+  .route-map > :not(.native-map) {
+    flex-shrink: 0;
+  }
+  .route-map > section[aria-label='Corridor forecast controls'] {
+    max-height: 18dvh;
+    margin-top: 0.5rem;
+  }
+  .map-slot:empty {
+    height: 44dvh;
+  }
+  .native-map {
+    flex: 1;
+    height: auto;
+    min-height: 144px;
+  }
+  .planner-sheet {
+    position: relative;
+    z-index: 5;
+    box-shadow: 0 -8px 24px #0f172a15;
+  }
+  .planner-sheet[data-snap='peek'] {
+    height: 76px;
+  }
+  .planner-sheet[data-snap='half'] {
+    height: 48dvh;
+  }
+  .planner-sheet[data-snap='full'] {
+    height: 86dvh;
+  }
+  .panel-scroll {
+    height: calc(100% - 45px);
+  }
+}
+@media (min-width: 640px) {
+  .planner-workspace {
+    grid-template-columns: 360px minmax(0, 1fr);
+    height: max(600px, calc(100dvh - 240px));
+  }
+  .map-pane {
+    grid-column: 2;
+    grid-row: 1;
+    overflow: auto;
+  }
+  .planner-sheet {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .mobile-snaps {
+    display: none;
+  }
+  .panel-scroll {
+    flex: 1;
+  }
+  .map-slot,
+  .route-map {
+    height: 100%;
+  }
+  .route-map {
+    display: flex;
+    flex-direction: column;
+  }
+  .native-map {
+    flex: 1;
+    min-height: 200px;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .panel-toggle {
+    display: block;
+    width: 100%;
+  }
+  .planner-workspace[data-collapsed='true'] {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  .planner-workspace[data-collapsed='true'] .panel-scroll {
+    display: none;
+  }
+  .planner-workspace[data-collapsed='true'] .panel-toggle {
+    writing-mode: vertical-rl;
+    width: 50px;
+    min-height: 150px;
+  }
+}
+@media (min-width: 1024px) {
+  .planner-workspace {
+    grid-template-columns: 420px minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

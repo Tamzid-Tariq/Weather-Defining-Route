@@ -33,13 +33,6 @@ export default function ForecastControls({
       aria-label="Corridor forecast controls"
       className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs"
     >
-      <p className="font-semibold">
-        Sampled weather-risk areas — approximate, not a continuous forecast
-      </p>
-      <p>
-        25-mile corridor buffer · {heatmap.cell_width_miles}-mile cells ·{' '}
-        {heatmap.cells.length} sampled areas
-      </p>
       <label className="block text-sm font-semibold" htmlFor="forecast-hours">
         Forecast hours after departure
       </label>
@@ -69,6 +62,13 @@ export default function ForecastControls({
       <p role="status">
         +{hour} h · {stamp} · {timeZone}
         {hour === 0 ? ' · Departure' : ''}
+      </p>
+      <p className="font-semibold">
+        Sampled weather-risk areas — approximate, not a continuous forecast
+      </p>
+      <p>
+        25-mile corridor buffer · {heatmap.cell_width_miles}-mile cells ·{' '}
+        {heatmap.cells.length} sampled areas
       </p>
       <p>
         Shows sampled conditions across the whole corridor at this time, not where the

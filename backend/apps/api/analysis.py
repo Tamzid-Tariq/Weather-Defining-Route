@@ -3,11 +3,12 @@
 import time
 from datetime import UTC, datetime
 
-from rest_framework.response import Response
-
+from apps.analysis import complete as orchestration
 from apps.analysis.complete import complete_analysis
+from apps.analysis.deadline import AnalysisDeadline
 from apps.analysis.providers import providers
 from apps.api.preview import PreviewThrottle, ProviderView, error
+from apps.api.responses import deadline_response
 from apps.api.trip import TripSerializer
 from apps.geo.corridor import UnsupportedGeometry
 
@@ -45,4 +46,7 @@ class RouteAnalysisView(ProviderView):
             serializer.validated_data, routing, mode, now, started
         )
         result["request"] = serializer.data
-        return Response(result, headers={"Cache-Control": "no-store"})
+        limit = AnalysisDeadline(
+            started + (orchestration.live_budget().deadline_s if mode == "live" else 30)
+        )
+        return deadline_response(result, limit)

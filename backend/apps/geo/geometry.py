@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import math
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
+from collections.abc import Callable
 from dataclasses import dataclass
 
 METERS_PER_MILE = 1609.344
@@ -92,7 +93,13 @@ class RouteGeometry:
     warnings: tuple[str, ...]
 
     @classmethod
-    def build(cls, points: object, provider_distance_m: float) -> RouteGeometry:
+    def build(
+        cls,
+        points: object,
+        provider_distance_m: float,
+        *,
+        check: Callable[[], None] = lambda: None,
+    ) -> RouteGeometry:
         if not isinstance(points, (list, tuple)) or not positive_number(
             provider_distance_m
         ):
@@ -101,7 +108,9 @@ class RouteGeometry:
             )
         vertices: list[Coord] = []
         offsets = [0.0]
-        for item in points:
+        for index, item in enumerate(points):
+            if index % 256 == 0:
+                check()
             point = coordinate(item)
             if vertices:
                 length = distance_m(vertices[-1], point)
@@ -140,11 +149,11 @@ class RouteGeometry:
             raise InvalidGeometry("Invalid clip boundaries.")
         return (
             (self.point_at(start_m),)
-            + tuple(
-                point
-                for point, offset in zip(self.coordinates, self.offsets_m, strict=True)
-                if start_m < offset < end_m
-            )
+            + self.coordinates[
+                bisect_right(self.offsets_m, start_m) : bisect_left(
+                    self.offsets_m, end_m
+                )
+            ]
             + (self.point_at(end_m),)
         )
 

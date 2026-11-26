@@ -81,7 +81,13 @@ export default function AssessmentSummary({
         role="status"
         className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950"
       >
-        <h3 className="font-semibold">Weather recommendation</h3>
+        <h3
+          id="recommendation-heading"
+          tabIndex={-1}
+          className="font-semibold focus-visible:ring-2 focus-visible:ring-blue-600"
+        >
+          Weather recommendation
+        </h3>
         <p className="mt-1">{recommendationText(recommendation, routes)}</p>
         {recommended &&
           fastest &&

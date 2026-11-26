@@ -3,6 +3,7 @@
 import http.client
 import json
 import time
+from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
 from apps.routing.tomtom import (
@@ -50,6 +51,8 @@ class WeatherHTTP:
                     network_socket.settimeout(min(8, remaining))
                 block = reply.read1(min(65536, 8 * 1024 * 1024 + 1 - size))
                 if not block:
+                    if getattr(reply, "length", None):
+                        raise ProviderBadResponse("Forecast response was truncated.")
                     break
                 chunks.append(block)
                 size += len(block)
@@ -57,12 +60,12 @@ class WeatherHTTP:
                     raise ProviderBadResponse(
                         "Forecast response exceeds the size limit."
                     )
-            return json.loads(b"".join(chunks))
+            return json.loads(b"".join(chunks), parse_float=Decimal)
         except TimeoutError:
             raise ProviderTimeout() from None
         except (OSError, http.client.HTTPException):
             raise ProviderUnavailable() from None
-        except (ValueError, UnicodeError, RecursionError):
+        except (ValueError, UnicodeError, RecursionError, InvalidOperation):
             raise ProviderBadResponse("Invalid forecast JSON.") from None
         finally:
             connection.close()

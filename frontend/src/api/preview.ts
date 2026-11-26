@@ -118,6 +118,9 @@ export interface Heatmap {
   risk_grid: RiskLevel[][];
 }
 
+export const enumText = (value: unknown): string =>
+  typeof value === 'string' ? value : '\0';
+
 type JsonObject = Record<string, unknown>;
 const object = (value: unknown): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -140,6 +143,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public details: JsonObject = {},
+    public requestId: string | null = null,
   ) {
     super(message);
   }
@@ -161,6 +165,7 @@ export async function readApiBody(response: Response): Promise<unknown> {
         ? error.message
         : 'The request failed. Please try again.') + wait,
       object(error.fields) ? error.fields : {},
+      object(value) && typeof value.request_id === 'string' ? value.request_id : null,
     );
   }
   return value;
@@ -198,13 +203,18 @@ function validRoute(route: unknown): route is PreviewRoute {
   if (
     !object(route) ||
     typeof route.id !== 'string' ||
+    !number(route.provider_index) ||
     !Number.isInteger(route.provider_index) ||
+    route.provider_index < 0 ||
     !number(route.distance_miles) ||
     route.distance_miles <= 0 ||
     !number(route.duration_seconds) ||
+    !Number.isInteger(route.duration_seconds) ||
     route.duration_seconds <= 0 ||
     !timestamp(route.arrival_time) ||
-    !['provider_profile', 'distance_proportional'].includes(String(route.eta_method)) ||
+    !['provider_profile', 'distance_proportional'].includes(
+      enumText(route.eta_method),
+    ) ||
     !strings(route.warnings) ||
     !object(route.geometry) ||
     route.geometry.type !== 'LineString' ||
@@ -232,7 +242,7 @@ function validRoute(route: unknown): route is PreviewRoute {
           ? p.distance_miles === 0
           : object(points[index - 1]) &&
             p.distance_miles > Number(points[index - 1].distance_miles) &&
-            Date.parse(p.eta) >= Date.parse(String(points[index - 1].eta))),
+            Date.parse(p.eta) >= Date.parse(enumText(points[index - 1].eta))),
     ) &&
     object(points.at(-1)) &&
     points.at(-1).distance_miles === route.distance_miles &&
@@ -259,14 +269,16 @@ export async function previewRoutes(
 export function parsePreview(value: unknown): RoutePreview {
   if (
     !object(value) ||
-    !['mock', 'live'].includes(String(value.provider_mode)) ||
-    !['not_performed', 'performed'].includes(String(value.assessment)) ||
+    !['mock', 'live'].includes(enumText(value.provider_mode)) ||
+    !['not_performed', 'performed'].includes(enumText(value.assessment)) ||
     !strings(value.warnings) ||
     !Array.isArray(value.routes) ||
     value.routes.length > 3 ||
     !value.routes.every(validRoute) ||
     value.routes.reduce((n, r: PreviewRoute) => n + r.checkpoints.length, 0) > 1000 ||
-    new Set(value.routes.map((r: PreviewRoute) => r.id)).size !== value.routes.length
+    new Set(value.routes.map((r: PreviewRoute) => r.id)).size !== value.routes.length ||
+    new Set(value.routes.map((r: PreviewRoute) => r.provider_index)).size !==
+      value.routes.length
   )
     throw new ApiError('Route preview returned an invalid response. Please try again.');
   if (value.assessment === 'performed' && !validAssessment(value))
@@ -277,6 +289,7 @@ export function parsePreview(value: unknown): RoutePreview {
 }
 
 const levels = ['low', 'moderate', 'high', 'severe', 'no_travel', 'unknown'];
+const knownLevels = levels.slice(0, 5);
 const nonnegative = (value: unknown) => number(value) && value >= 0;
 
 function validSummary(value: unknown): boolean {
@@ -288,7 +301,8 @@ function validSummary(value: unknown): boolean {
       (number(value.average_risk_score) &&
         value.average_risk_score >= 0 &&
         value.average_risk_score <= 4)) &&
-    (value.max_risk_level === null || levels.includes(String(value.max_risk_level))) &&
+    (value.max_risk_level === null ||
+      knownLevels.includes(enumText(value.max_risk_level))) &&
     number(value.data_coverage_ratio) &&
     value.data_coverage_ratio >= 0 &&
     value.data_coverage_ratio <= 1
@@ -303,17 +317,16 @@ function validWeather(point: unknown): boolean {
     ['wind_mph', 'rain_in_hr', 'snow_in_hr'].every(
       (field) => weather[field] === null || nonnegative(weather[field]),
     ) &&
-    levels.includes(String(risk.level)) &&
-    (risk.score === null ||
-      (Number.isInteger(risk.score) &&
-        Number(risk.score) >= 0 &&
-        Number(risk.score) <= 4)) &&
-    ['ok', 'incomplete', 'missing'].includes(String(risk.data_status)) &&
-    (risk.min_level === null || levels.includes(String(risk.min_level))) &&
+    levels.includes(enumText(risk.level)) &&
+    (risk.level === 'unknown'
+      ? risk.score === null
+      : risk.score === knownLevels.indexOf(enumText(risk.level))) &&
+    ['ok', 'incomplete', 'missing'].includes(enumText(risk.data_status)) &&
+    (risk.min_level === null || knownLevels.includes(enumText(risk.min_level))) &&
     strings(risk.drivers) &&
     risk.drivers.every((name) => ['wind', 'rain', 'snow'].includes(name)) &&
     (risk.load_rule_id === null ||
-      ['LR-1', 'LR-2', 'LR-3'].includes(String(risk.load_rule_id)))
+      ['LR-1', 'LR-2', 'LR-3'].includes(enumText(risk.load_rule_id)))
   );
 }
 
@@ -344,7 +357,7 @@ function validAssessment(value: JsonObject): boolean {
   const routeIds = routes.map((route: JsonObject) => route.id);
   if (
     !['recommended', 'insufficient_data', 'no_eligible_route', 'no_routes'].includes(
-      String(recommendation.status),
+      enumText(recommendation.status),
     )
   )
     return false;
@@ -358,7 +371,7 @@ function validAssessment(value: JsonObject): boolean {
         'average_risk',
         'duration',
         'tie_break',
-      ].includes(String(recommendation.deciding_criterion))
+      ].includes(enumText(recommendation.deciding_criterion))
     )
       return false;
   } else if (
@@ -389,14 +402,14 @@ function validAssessment(value: JsonObject): boolean {
         (reason: unknown) =>
           object(reason) &&
           ['NO_TRAVEL_CONDITION', 'INSUFFICIENT_WEATHER_DATA'].includes(
-            String(reason.code),
+            enumText(reason.code),
           ) &&
           Number.isInteger(reason.checkpoint_index),
       ) ||
       !Array.isArray(route.zones) ||
       !route.zones.every(
         (zone: unknown) =>
-          validZone(zone) && object(zone) && levels.includes(String(zone.risk_level)),
+          validZone(zone) && object(zone) && levels.includes(enumText(zone.risk_level)),
       ) ||
       !Array.isArray(route.checkpoints)
     )

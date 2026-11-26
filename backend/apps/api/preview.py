@@ -13,10 +13,13 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from apps.analysis.assessment import assess_preview, live_budget
+from apps.analysis.deadline import AnalysisDeadline
 from apps.analysis.preview import preview_trip
 from apps.analysis.providers import providers
+from apps.api.responses import deadline_response
 from apps.api.trip import TripSerializer
 from apps.geo.geometry import TooManyCheckpoints
+from apps.routing.http import routing_deadline
 from apps.routing.tomtom import (
     ProviderBadResponse,
     ProviderNotConfigured,
@@ -178,12 +181,22 @@ class RoutePreviewView(ProviderView):
                 "VALIDATION_ERROR", "Check the trip fields.", 400, serializer.errors
             )
         mode, _, routing = providers()
-        if assessment == "weather" and mode == "live":
-            live_budget()
-        canonical_offsets = {}
-        result = preview_trip(
-            serializer.validated_data, routing, mode, canonical_offsets
+        seconds = (
+            live_budget().deadline_s
+            if assessment == "weather" and mode == "live"
+            else 30
         )
+        limit = AnalysisDeadline(started + seconds)
+        limit.check_routing()
+        canonical_offsets = {}
+        with routing_deadline(limit.network_end):
+            result = preview_trip(
+                serializer.validated_data,
+                routing,
+                mode,
+                canonical_offsets,
+                check=limit.check_routing,
+            )
         if assessment == "weather":
             result = assess_preview(
                 result,
@@ -202,4 +215,4 @@ class RoutePreviewView(ProviderView):
                 if local_live_enabled() or {"FT-4", "FT-5"} <= gates
                 else "local"
             )
-        return Response(result, headers={"Cache-Control": "no-store"})
+        return deadline_response(result, limit)

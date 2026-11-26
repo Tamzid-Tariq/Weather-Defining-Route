@@ -6,6 +6,37 @@ import CheckpointDetails from '../results/CheckpointDetails';
 import RouteComparison from '../results/RouteComparison';
 import { createForecastStore } from '../heatmap/forecast';
 import ForecastControls from '../heatmap/ForecastControls';
+import { createPortal } from 'react-dom';
+import { Component, type ReactNode } from 'react';
+
+class MapBoundary extends Component<
+  { children: ReactNode; fallback: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <div>
+        <p role="status">
+          Map unavailable. Forecast and route details remain available.
+        </p>
+        {this.props.fallback}
+        <button
+          type="button"
+          className="min-h-11 rounded-lg border px-3"
+          onClick={() => window.location.reload()}
+        >
+          Reload app to retry map (clears trip)
+        </button>
+      </div>
+    ) : (
+      this.props.children
+    );
+  }
+}
 
 const RouteMap = lazy(() => import('../map/RouteMap'));
 
@@ -13,10 +44,12 @@ export default function RoutePreviewResults({
   preview,
   stale,
   timeZone,
+  mapTarget = null,
 }: {
   preview: RoutePreview;
   stale: boolean;
   timeZone: string;
+  mapTarget?: HTMLElement | null;
 }) {
   const [selected, setSelected] = useState(0);
   const [checkpoint, setCheckpoint] = useState<number | null>(null);
@@ -25,7 +58,7 @@ export default function RoutePreviewResults({
   useEffect(() => {
     setSelected(0);
     setCheckpoint(null);
-    heading.current?.focus();
+    (document.getElementById('recommendation-heading') ?? heading.current)?.focus();
   }, [preview]);
   const route = preview.routes[selected] ?? preview.routes[0];
   const time = (value: string) =>
@@ -37,6 +70,50 @@ export default function RoutePreviewResults({
       minute: '2-digit',
       timeZoneName: 'longOffset',
     }).format(new Date(value));
+  const forecastFallback = preview.heatmap ? (
+    <ForecastControls
+      heatmap={preview.heatmap}
+      store={forecastStore}
+      timeZone={timeZone}
+    />
+  ) : null;
+  const mapContent = preview.routes.length > 0 && (
+    <MapBoundary key={preview.routes[0].arrival_time} fallback={forecastFallback}>
+      {typeof WebGL2RenderingContext !== 'undefined' ? (
+        <Suspense fallback={<p role="status">Loading route map…</p>}>
+          <RouteMap
+            routes={preview.routes}
+            selectedId={route.id}
+            timeZone={timeZone}
+            selectedCheckpoint={checkpoint}
+            onCheckpointSelect={setCheckpoint}
+            heatmap={preview.heatmap ?? null}
+            forecastStore={forecastStore}
+            liveBasemap={
+              preview.provider_mode === 'live' && preview.map_style === 'openfreemap'
+            }
+            onSelect={(id) => {
+              setCheckpoint(null);
+              setSelected(
+                Math.max(
+                  0,
+                  preview.routes.findIndex((item) => item.id === id),
+                ),
+              );
+            }}
+          />
+        </Suspense>
+      ) : (
+        <>
+          <p role="status" className="text-sm">
+            WebGL map unavailable in this environment. All routes and checkpoint values
+            remain available below.
+          </p>
+          {forecastFallback}
+        </>
+      )}
+    </MapBoundary>
+  );
   return (
     <section
       className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
@@ -88,52 +165,7 @@ export default function RoutePreviewResults({
           Out of date — preview again to use your edited trip.
         </p>
       )}
-      {preview.routes.length > 0 &&
-        (typeof WebGL2RenderingContext !== 'undefined' ? (
-          <Suspense
-            fallback={
-              <p role="status" className="mt-4">
-                Loading route map…
-              </p>
-            }
-          >
-            <RouteMap
-              routes={preview.routes}
-              selectedId={route.id}
-              timeZone={timeZone}
-              selectedCheckpoint={checkpoint}
-              onCheckpointSelect={setCheckpoint}
-              heatmap={preview.heatmap ?? null}
-              forecastStore={forecastStore}
-              liveBasemap={
-                preview.provider_mode === 'live' && preview.map_style === 'openfreemap'
-              }
-              onSelect={(id) => {
-                setCheckpoint(null);
-                setSelected(
-                  Math.max(
-                    0,
-                    preview.routes.findIndex((item) => item.id === id),
-                  ),
-                );
-              }}
-            />
-          </Suspense>
-        ) : (
-          <>
-            <p role="status" className="mt-3 text-xs text-slate-600">
-              WebGL map unavailable in this environment. All routes and checkpoint
-              values remain available below.
-            </p>
-            {preview.heatmap && (
-              <ForecastControls
-                heatmap={preview.heatmap}
-                store={forecastStore}
-                timeZone={timeZone}
-              />
-            )}
-          </>
-        ))}
+      {mapTarget ? createPortal(mapContent, mapTarget) : mapContent}
       {preview.assessment === 'performed' && preview.recommendation && (
         <>
           <AssessmentSummary

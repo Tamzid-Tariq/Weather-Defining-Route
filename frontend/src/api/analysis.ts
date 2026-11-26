@@ -1,5 +1,6 @@
 import {
   ApiError,
+  enumText,
   parsePreview,
   readApiBody,
   type Heatmap,
@@ -52,13 +53,13 @@ function warningList(value: unknown): string[] {
     !value.every(
       (item) =>
         object(item) &&
-        warningCodes.includes(String(item.code)) &&
+        warningCodes.includes(enumText(item.code)) &&
         typeof item.message === 'string' &&
         (item.route_id === null || typeof item.route_id === 'string'),
     )
   )
     throw new ApiError('Analysis returned invalid warnings. Please try again.');
-  return value.map((item: ObjectValue) => String(item.code));
+  return value.map((item: ObjectValue) => enumText(item.code));
 }
 
 function validHeatmap(value: unknown, departure: string): value is Heatmap {
@@ -103,7 +104,7 @@ function validHeatmap(value: unknown, departure: string): value is Heatmap {
       (row: unknown) =>
         Array.isArray(row) &&
         row.length === cells.length &&
-        row.every((level) => levels.includes(String(level))),
+        row.every((level) => levels.includes(enumText(level))),
     )
   );
 }
@@ -130,13 +131,23 @@ export function parseAnalysis(value: unknown): RouteAnalysis {
     !coord(request.origin.coordinates) ||
     !coord(request.destination.coordinates) ||
     !Number.isInteger(request.load_weight_lb) ||
-    ![10, 25, 50].includes(Number(request.checkpoint_interval_miles))
+    !finite(request.checkpoint_interval_miles) ||
+    ![10, 25, 50].includes(request.checkpoint_interval_miles) ||
+    !finite(request.load_weight_lb) ||
+    request.load_weight_lb < 0 ||
+    request.load_weight_lb > 100000 ||
+    !request.origin.label.trim() ||
+    request.origin.label.length > 200 ||
+    !request.destination.label.trim() ||
+    request.destination.label.length > 200 ||
+    (request.origin.coordinates[0] === request.destination.coordinates[0] &&
+      request.origin.coordinates[1] === request.destination.coordinates[1])
   )
     throw invalid();
   if (
     value.routes.length === 0
       ? value.heatmap !== null
-      : !validHeatmap(value.heatmap, String(request.departure_time))
+      : !validHeatmap(value.heatmap, enumText(request.departure_time))
   )
     throw invalid();
   const normalized = {
@@ -159,7 +170,7 @@ export function parseAnalysis(value: unknown): RouteAnalysis {
           !['wind', 'rain', 'snow'].every(
             (name) =>
               (point.missing_reasons as ObjectValue)[name] === null ||
-              missing.includes(String((point.missing_reasons as ObjectValue)[name])),
+              missing.includes(enumText((point.missing_reasons as ObjectValue)[name])),
           )
         )
           throw invalid();

@@ -256,13 +256,15 @@ def test_expired_total_weather_deadline_never_dispatches(monkeypatch):
     )
     serializer = TripSerializer(data=TRIP, context={"now": NOW})
     serializer.is_valid(raise_exception=True)
-    data = complete_analysis(
-        serializer.validated_data, SampleRouting(), "live", NOW, -100
+    from apps.routing.tomtom import ProviderTimeout
+
+    monkeypatch.setattr(
+        SampleRouting,
+        "get_routes",
+        lambda *args, **kwargs: pytest.fail("Expired routing request"),
     )
-    assert data["recommendation"]["status"] == "insufficient_data"
-    assert all(
-        level == "unknown" for row in data["heatmap"]["risk_grid"] for level in row
-    )
+    with pytest.raises(ProviderTimeout):
+        complete_analysis(serializer.validated_data, SampleRouting(), "live", NOW, -100)
 
 
 def test_shared_full_fixture_matches_backend_contract():

@@ -5,9 +5,11 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from apps.analysis.assessment import SampleWeather, apply_assessment, live_budget
+from apps.analysis.deadline import AnalysisDeadline
 from apps.analysis.preview import preview_trip, timestamp
 from apps.geo.corridor import UnsupportedGeometry, build_corridor
 from apps.risk.rules import classify_checkpoint
+from apps.routing.http import routing_deadline
 from apps.routing.tomtom import ProviderNotConfigured, RoutingProvider
 from apps.weather.forecast import Forecast, align_weather, required_window
 from apps.weather.http import WeatherHTTP
@@ -48,15 +50,19 @@ def complete_analysis(
     ):
         raise ProviderNotConfigured()
     budget = live_budget() if mode == "live" else WeatherBudget(50, 52, 40000, 30)
+    limit = AnalysisDeadline(started + budget.deadline_s)
+    limit.check_routing()
     offsets = {}
-    preview = preview_trip(trip, routing, mode, offsets)
+    with routing_deadline(limit.network_end):
+        preview = preview_trip(trip, routing, mode, offsets, check=limit.check_routing)
     routes = preview["routes"]
     grid = (
         build_corridor(
             tuple(
                 tuple(tuple(point) for point in route["geometry"]["coordinates"])
                 for route in routes
-            )
+            ),
+            check=limit.check,
         )
         if routes
         else None
@@ -81,11 +87,11 @@ def complete_analysis(
     if eta_attempts > budget.max_attempts or eta_units > budget.max_billable_units:
         raise WeatherBudgetExceeded()
     weather = OpenMeteo(WeatherHTTP(), budget) if mode == "live" else SampleWeather()
-    deadline = started + budget.deadline_s
+    deadline = limit.network_end
     forecasts = (
         weather.get_hourly(eta_points, start, end, deadline) if eta_points else {}
     )
-    preview = apply_assessment(preview, trip, offsets, forecasts)
+    preview = apply_assessment(preview, trip, offsets, forecasts, check=limit.check)
     heatmap = None
     if grid is not None:
         remaining_attempts = budget.max_attempts - eta_attempts
@@ -104,6 +110,7 @@ def complete_analysis(
                         for route in routes
                     ),
                     max_cells=capacity,
+                    check=limit.check,
                 )
             except UnsupportedGeometry:
                 # A budget must never force an invalid giant date-line/polar polygon.
@@ -142,11 +149,12 @@ def complete_analysis(
         risk_grid = []
         partial = False
         for hour in range(49):
+            limit.check()
             row = []
             for cell in grid.cells:
                 forecast = forecasts.get(cell.center, fallback)
                 aligned = align_weather(
-                    forecast, trip["departure_time"] + timedelta(hours=hour)
+                    forecast, trip["departure_time"] + timedelta(hours=hour), exact=True
                 )
                 risk = classify_checkpoint(aligned["weather"], trip["load_weight_lb"])
                 row.append(risk.level.value)
@@ -169,6 +177,7 @@ def complete_analysis(
         }
     for route in routes:
         route["warnings"] = [warning(code, route["id"]) for code in route["warnings"]]
+    limit.check()
     return {
         "analysis_id": uuid4().hex,
         "generated_at": timestamp(now),

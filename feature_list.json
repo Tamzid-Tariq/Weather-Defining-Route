@@ -24,8 +24,8 @@
     ],
     "verification": "make setup && python -m pytest backend/tests/integration/test_health.py -q && npm --prefix frontend run test -- --run baseline.test",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "Owner previously marked this feature complete. Pinned setup, provider-free health 200, frontend render and manual startup are recorded in PROGRESS.md (F001 bootstrap)."
   },
   {
     "id": "F002",
@@ -49,8 +49,8 @@
     ],
     "verification": "make lint && make test && make build",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "Owner previously marked this feature complete. The offline gate passed lint, format, type checks, tests, build and synthetic credential scanning. Fresh make verify exited 0 with 500 tests on 2026-11-26."
   },
   {
     "id": "F003",
@@ -79,8 +79,8 @@
     ],
     "verification": "make verify",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "Owner previously marked this feature complete. The offline gate passed the local browser and network-isolation tests. The manual cost-gated CI workflow is configured; hosted execution is unverified. The fresh run passed all 26 browser cases."
   },
   {
     "id": "F004",
@@ -103,8 +103,8 @@
     ],
     "verification": "python -m pytest backend/tests/unit/test_trip_validation.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "backend/tests/unit/test_trip_validation.py verifies the documented fixed 48-hour window, explicit offsets, UTC normalization, defaults and invalid inputs."
   },
   {
     "id": "F005",
@@ -126,8 +126,8 @@
     ],
     "verification": "python -m pytest backend/tests/unit/test_weather_risk.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "backend/tests/unit/test_weather_risk.py verifies exact boundaries, invalid inputs, risk ordering and provider-free metadata."
   },
   {
     "id": "F006",
@@ -149,8 +149,8 @@
     ],
     "verification": "python -m pytest backend/tests/unit/test_checkpoint_risk.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "backend/tests/unit/test_checkpoint_risk.py verifies strict weight cutoffs, load rules, Unknown outcomes and No Travel precedence with incomplete weather."
   },
   {
     "id": "F007",
@@ -171,8 +171,8 @@
     ],
     "verification": "python -m pytest backend/tests/unit/test_geometry.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "backend/tests/unit/test_geometry.py and backend/tests/integration/test_preview.py verify endpoint and residual distances, clipped centered zones and the checkpoint cap."
   },
   {
     "id": "F008",
@@ -192,8 +192,8 @@
     ],
     "verification": "python -m pytest backend/tests/unit/test_eta.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "backend/tests/unit/test_eta.py verifies profile interpolation, monotonic checkpoint times, exact arrival and explicit fallback."
   },
   {
     "id": "F009",
@@ -215,8 +215,8 @@
     ],
     "verification": "python -m pytest backend/tests/unit/test_recommendation.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "backend/tests/unit/test_recommendation.py verifies risk miles, complete-weather eligibility, unrounded ranking, tie-breaks and recommendation outcomes."
   },
   {
     "id": "F010",
@@ -239,8 +239,8 @@
     ],
     "verification": "python -m pytest backend/tests/integration/test_places.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "Places search is implemented and covered by backend/tests/integration/test_geocoding.py and test_preview.py. The required test_places.py path is absent; the registered command remains unresolved."
   },
   {
     "id": "F011",
@@ -261,8 +261,8 @@
     ],
     "verification": "python -m pytest backend/tests/integration/test_routing.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "backend/tests/integration/test_routing.py and test_review_regressions.py verify alternatives, immutable route order, profile handling, exact cache identity, cargo separation and sanitized provider failures."
   },
   {
     "id": "F012",
@@ -284,8 +284,8 @@
     ],
     "verification": "python -m pytest backend/tests/integration/test_weather.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "The 50-test offline weather suite passed. backend/tests/integration/test_review_regressions.py verifies exact rain thresholds and malformed weather decoding degrades to HTTP 200 with valid routes, Unknown weather and no unsafe recommendation."
   },
   {
     "id": "F013",
@@ -310,8 +310,8 @@
     ],
     "verification": "python -m pytest backend/tests/unit/test_corridor.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "passing",
+    "evidence": "WX-01 is recorded in DECISIONS.md. backend/tests/unit/test_corridor.py and backend/tests/integration/test_analysis.py verify the bounded grid, 49 snapshots, explicit unsupported geometry and independence from ETA ranking."
   },
   {
     "id": "F014",
@@ -349,8 +349,8 @@
     ],
     "verification": "python -m pytest backend/tests/integration/test_analysis.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "The complete analysis endpoint passes its offline cases for success, partial weather, zero routes, budgets and shared responses. F010 remains a required prerequisite."
   },
   {
     "id": "F015",
@@ -377,8 +377,8 @@
     ],
     "verification": "npm --prefix frontend run test -- --run planner.test",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "The planner is implemented and tested, including stale results and action-correct retry. A synthetic contradiction is still accepted by the client: the response recommends a route it marks ineligible with a No Travel checkpoint. F014 is also blocked."
   },
   {
     "id": "F016",
@@ -403,8 +403,8 @@
     ],
     "verification": "npm --prefix frontend run test -- --run results.test",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "Comparison, summaries and backend recommendation explanations work in the local build. Risk-bar hover/focus values are still missing, and F015 is blocked."
   },
   {
     "id": "F017",
@@ -426,8 +426,8 @@
     ],
     "verification": "npm --prefix frontend run test -- --run map.test",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "Local lazy MapLibre, route fitting, native rendering and map retry pass browser checks. Formal acceptance depends on F015; live release gates remain pending."
   },
   {
     "id": "F018",
@@ -451,8 +451,8 @@
     ],
     "verification": "npm --prefix frontend run test -- --run routeLayers.test",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "All alternative lines and centered zones are rendered with selection and dashed Unknown styling. The registered routeLayers.test target and the specified distinct Severe/No Travel line treatments are missing. F016 and F017 remain prerequisites."
   },
   {
     "id": "F019",
@@ -474,8 +474,8 @@
     ],
     "verification": "npm --prefix frontend run test -- --run checkpoints.test",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "Interactive checkpoint controls and weather details pass checks in checkpoints.test.tsx and the browser suite. Formal acceptance depends on F018."
   },
   {
     "id": "F020",
@@ -502,8 +502,8 @@
     ],
     "verification": "npm --prefix frontend run test -- --run heatmap.test",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "The 49-hour corridor layer, stable features, Unknown styling and offline slider behavior pass local browser checks. Formal acceptance depends on F019."
   },
   {
     "id": "F021",
@@ -526,8 +526,8 @@
     ],
     "verification": "npm --prefix frontend run e2e -- ui.spec.ts",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "All four browser cases in frontend/e2e/ui.spec.ts passed. Responsive layout, focus, map recovery and scoped axe checks have evidence. Specified loading and warning states and empty/all-Unknown browser evidence remain open. F020 is blocked."
   },
   {
     "id": "F022",
@@ -552,8 +552,8 @@
     ],
     "verification": "python -m pytest backend/tests/integration/test_quota_security.py -q",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "The offline gate exercises quotas, redacted errors, missing weather, and synthetic security checks. The required test_quota_security.py path is absent, and F014/F021 remain blocked."
   },
   {
     "id": "F023",
@@ -579,8 +579,8 @@
     ],
     "verification": "npm --prefix frontend run e2e -- trip.spec.ts",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "Native three-route and forecast flows, local slider timing, offline traffic checks and scoped accessibility pass. The required trip.spec.ts path and parts of the required scenario matrix are missing; hosted performance is unverified."
   },
   {
     "id": "F024",
@@ -598,8 +598,8 @@
     ],
     "verification": "make verify",
     "required_live_gates": [],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "Independent worktree review and the full mock gate have evidence. Required risk and geography coverage measurements and earlier offline feature acceptance remain open."
   },
   {
     "id": "F025",
@@ -636,8 +636,8 @@
       "FT-4",
       "FT-5"
     ],
-    "state": "not_started",
-    "evidence": null
+    "state": "blocked",
+    "evidence": "A previously authorized local smoke rendered three real routes and 49 forecasts. No hosted deployment is evidenced, and owner approval of F024 and FT-1 through FT-5 remains pending."
   },
   {
     "id": "F026",
@@ -657,6 +657,6 @@
     "verification": "make verify",
     "required_live_gates": [],
     "state": "not_started",
-    "evidence": null
+    "evidence": "GitHub repository creation and backend setup documentation are recorded. The latest local changes are uncommitted; reviewer access, root README, hosted URL and the 5–10 minute Loom walkthrough are outstanding."
   }
 ]

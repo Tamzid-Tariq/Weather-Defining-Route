@@ -1,5 +1,8 @@
 """Approved Risk_Engine.md thresholds: the single canonical threshold definition."""
 
+from decimal import Decimal
+from fractions import Fraction
+
 from apps.geo.geometry import finite_number
 from apps.risk.models import SCORES, CheckpointRisk, Level
 
@@ -37,15 +40,22 @@ LOAD_RULES = (
 
 
 def valid(value: object) -> bool:
+    if isinstance(value, (Fraction, Decimal)):
+        try:
+            return finite_number(float(value)) and value >= 0
+        except (OverflowError, ValueError):
+            return False
     return finite_number(value) and value >= 0
 
 
 def classify(value: object, hazard: str) -> Level | None:
     if not valid(value):
         return None
+    value = Fraction(str(value))
     return ORDINAL[
         sum(
-            value > boundary or (inclusive and value == boundary)
+            value > Fraction(str(boundary))
+            or (inclusive and value == Fraction(str(boundary)))
             for boundary, inclusive in BOUNDARIES[hazard]
         )
     ]
