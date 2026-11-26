@@ -16,13 +16,15 @@ test('assesses ETA weather, shows canonical risk distances and renders every rou
   await page.getByRole('option', { name: 'Detroit, MI, USA' }).click();
   await page.getByLabel('Cargo weight (lb)').fill('0');
   const pending = page.waitForResponse((response) =>
-    response.url().endsWith('/api/v1/route-previews?assessment=weather'),
+    response.url().endsWith('/api/v1/route-analyses'),
   );
   await page.getByRole('button', { name: 'Analyze routes', exact: true }).click();
   const response = await pending;
   expect(response.status()).toBe(200);
   const data = await response.json();
-  expect(data.assessment).toBe('performed');
+  expect(data.heatmap.offset_hours).toEqual(
+    Array.from({ length: 49 }, (_, hour) => hour),
+  );
   expect(data.recommendation.status).toBe('recommended');
   await expect(
     page.getByRole('heading', { name: 'Weather recommendation' }),
@@ -39,9 +41,10 @@ test('assesses ETA weather, shows canonical risk distances and renders every rou
   await expect(canvas).toHaveAttribute('data-selected-route', 'route-0');
   await page.getByRole('button', { name: /Route B/ }).click();
   await expect(canvas).toHaveAttribute('data-selected-route', 'route-1');
-  await expect(page.getByRole('table')).toContainText('Wind mph');
-  await expect(page.getByRole('table')).toContainText('Rain in/hr');
-  await expect(page.getByRole('table')).toContainText('Risk');
+  const checkpointTable = page.getByRole('table', { name: /checkpoint ETAs/ });
+  await expect(checkpointTable).toContainText('Wind mph');
+  await expect(checkpointTable).toContainText('Rain in/hr');
+  await expect(checkpointTable).toContainText('Risk');
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);

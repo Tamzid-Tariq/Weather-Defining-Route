@@ -51,6 +51,16 @@ export interface PreviewRoute {
 export type RiskLevel =
   'low' | 'moderate' | 'high' | 'severe' | 'no_travel' | 'unknown';
 export interface CheckpointWeather {
+  weather_timestamps: Record<'wind' | 'rain' | 'snow', string | null>;
+  missing_reasons: Record<
+    'wind' | 'rain' | 'snow',
+    | 'PROVIDER_ERROR'
+    | 'QUOTA_EXHAUSTED'
+    | 'BEYOND_FORECAST_HORIZON'
+    | 'INVALID_VALUE'
+    | 'NOT_RETURNED'
+    | null
+  >;
   weather: {
     wind_mph: number | null;
     rain_in_hr: number | null;
@@ -91,6 +101,21 @@ export interface RoutePreview {
   recommendation?: Recommendation;
   rules_version?: string;
   map_style?: 'local' | 'openfreemap';
+  heatmap?: Heatmap | null;
+  request?: PreviewTrip;
+}
+
+export interface Heatmap {
+  reference_time: string;
+  offset_hours: number[];
+  buffer_miles: number;
+  cell_width_miles: number;
+  cells: {
+    id: string;
+    center: [number, number];
+    geometry: { type: 'Polygon'; coordinates: [number, number][][] };
+  }[];
+  risk_grid: RiskLevel[][];
 }
 
 type JsonObject = Record<string, unknown>;
@@ -120,7 +145,7 @@ export class ApiError extends Error {
   }
 }
 
-async function body(response: Response): Promise<unknown> {
+export async function readApiBody(response: Response): Promise<unknown> {
   let value: unknown;
   try {
     value = await response.json();
@@ -149,7 +174,7 @@ export async function searchPlaces(
     `/api/v1/places?q=${encodeURIComponent(query)}&limit=5`,
     { signal },
   );
-  const value = await body(response);
+  const value = await readApiBody(response);
   const mode = response.headers.get('X-Provider-Mode');
   if (
     !object(value) ||
@@ -220,7 +245,7 @@ export async function previewRoutes(
   signal: AbortSignal,
   assessWeather = false,
 ): Promise<RoutePreview> {
-  const value = await body(
+  const value = await readApiBody(
     await fetch(`/api/v1/route-previews${assessWeather ? '?assessment=weather' : ''}`, {
       method: 'POST',
       signal,

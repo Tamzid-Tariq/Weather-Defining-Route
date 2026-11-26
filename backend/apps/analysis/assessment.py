@@ -90,6 +90,14 @@ def assess_preview(
         if points
         else {}
     )
+    return apply_assessment(preview, trip, canonical_offsets, forecasts)
+
+
+def apply_assessment(
+    preview: dict, trip: dict, canonical_offsets: dict, forecasts: dict
+) -> dict:
+    """The shared ETA classification/ranking stage; grid data never enters it."""
+    routes = preview["routes"]
     ranked = []
     for route in routes:
         risks = []

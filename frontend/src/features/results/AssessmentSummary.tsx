@@ -43,10 +43,29 @@ export function recommendationText(
 export default function AssessmentSummary({
   routes,
   recommendation,
+  onSelect,
+  timeZone = 'UTC',
+  departure,
 }: {
   routes: PreviewRoute[];
   recommendation: Recommendation;
+  onSelect?: (id: string) => void;
+  timeZone?: string;
+  departure?: string;
 }) {
+  const recommended = routes.find((route) => route.id === recommendation.route_id);
+  const fastest = routes
+    .filter((route) => route.eligible)
+    .toSorted((a, b) => a.duration_seconds - b.duration_seconds)[0];
+  const time = (value: string) =>
+    new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'longOffset',
+    }).format(new Date(value));
   const compared = recommendation.comparison
     ? comparisonValues(
         recommendation.comparison.recommended_value,
@@ -64,6 +83,26 @@ export default function AssessmentSummary({
       >
         <h3 className="font-semibold">Weather recommendation</h3>
         <p className="mt-1">{recommendationText(recommendation, routes)}</p>
+        {recommended &&
+          fastest &&
+          recommended.duration_seconds > fastest.duration_seconds && (
+            <p className="mt-2">
+              About{' '}
+              {Math.ceil(
+                (recommended.duration_seconds - fastest.duration_seconds) / 60,
+              )}{' '}
+              min slower than Route {String.fromCharCode(65 + fastest.provider_index)}.
+            </p>
+          )}
+        {recommended && onSelect && (
+          <button
+            type="button"
+            onClick={() => onSelect(recommended.id)}
+            className="mt-3 min-h-11 rounded-lg border border-blue-300 bg-white px-3 focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            Show recommended route on map
+          </button>
+        )}
         {recommendation.comparison && (
           <p className="mt-2">
             Compared with{' '}
@@ -94,6 +133,23 @@ export default function AssessmentSummary({
                   ? 'Eligible'
                   : 'Not recommended'}
             </h3>
+            <p className="mt-2 text-xs">
+              {route.distance_miles.toFixed(1)} mi ·{' '}
+              {Math.round(route.duration_seconds / 60)} min
+            </p>
+            <p className="mt-1 text-xs">
+              {departure ? `${time(departure)} → ` : 'Arrival: '}
+              {time(route.arrival_time)} · {timeZone}
+            </p>
+            {onSelect && (
+              <button
+                type="button"
+                onClick={() => onSelect(route.id)}
+                className="mt-2 min-h-11 rounded-lg px-2 text-xs text-blue-700 underline focus-visible:ring-2 focus-visible:ring-blue-600"
+              >
+                Show alternative {String.fromCharCode(65 + route.provider_index)} on map
+              </button>
+            )}
             {route.ineligibility_reasons?.map((reason) => (
               <p key={reason.code} className="mt-1 text-sm text-amber-950">
                 {reason.code === 'NO_TRAVEL_CONDITION'

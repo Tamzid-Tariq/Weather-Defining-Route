@@ -1,7 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, useMemo } from 'react';
 import type { RoutePreview } from '../../api/preview';
 import AssessmentSummary from '../results/AssessmentSummary';
 import { riskMetadata } from '../../domain/risk';
+import CheckpointDetails from '../results/CheckpointDetails';
+import RouteComparison from '../results/RouteComparison';
+import { createForecastStore } from '../heatmap/forecast';
+import ForecastControls from '../heatmap/ForecastControls';
 
 const RouteMap = lazy(() => import('../map/RouteMap'));
 
@@ -15,9 +19,12 @@ export default function RoutePreviewResults({
   timeZone: string;
 }) {
   const [selected, setSelected] = useState(0);
+  const [checkpoint, setCheckpoint] = useState<number | null>(null);
+  const forecastStore = useMemo(createForecastStore, [preview]);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     setSelected(0);
+    setCheckpoint(null);
     heading.current?.focus();
   }, [preview]);
   const route = preview.routes[selected] ?? preview.routes[0];
@@ -93,30 +100,72 @@ export default function RoutePreviewResults({
             <RouteMap
               routes={preview.routes}
               selectedId={route.id}
+              timeZone={timeZone}
+              selectedCheckpoint={checkpoint}
+              onCheckpointSelect={setCheckpoint}
+              heatmap={preview.heatmap ?? null}
+              forecastStore={forecastStore}
               liveBasemap={
                 preview.provider_mode === 'live' && preview.map_style === 'openfreemap'
               }
-              onSelect={(id) =>
+              onSelect={(id) => {
+                setCheckpoint(null);
                 setSelected(
                   Math.max(
                     0,
                     preview.routes.findIndex((item) => item.id === id),
                   ),
-                )
-              }
+                );
+              }}
             />
           </Suspense>
         ) : (
-          <p role="status" className="mt-3 text-xs text-slate-600">
-            WebGL map unavailable in this environment. All routes and checkpoint values
-            remain available below.
-          </p>
+          <>
+            <p role="status" className="mt-3 text-xs text-slate-600">
+              WebGL map unavailable in this environment. All routes and checkpoint
+              values remain available below.
+            </p>
+            {preview.heatmap && (
+              <ForecastControls
+                heatmap={preview.heatmap}
+                store={forecastStore}
+                timeZone={timeZone}
+              />
+            )}
+          </>
         ))}
       {preview.assessment === 'performed' && preview.recommendation && (
-        <AssessmentSummary
-          routes={preview.routes}
-          recommendation={preview.recommendation}
-        />
+        <>
+          <AssessmentSummary
+            routes={preview.routes}
+            recommendation={preview.recommendation}
+            timeZone={timeZone}
+            departure={preview.request?.departure_time}
+            onSelect={(id) => {
+              setCheckpoint(null);
+              setSelected(
+                Math.max(
+                  0,
+                  preview.routes.findIndex((item) => item.id === id),
+                ),
+              );
+            }}
+          />
+          <RouteComparison
+            routes={preview.routes}
+            selectedId={route?.id ?? ''}
+            timeZone={timeZone}
+            onSelect={(id) => {
+              setCheckpoint(null);
+              setSelected(
+                Math.max(
+                  0,
+                  preview.routes.findIndex((item) => item.id === id),
+                ),
+              );
+            }}
+          />
+        </>
       )}
       {preview.routes.length === 0 ? (
         <p className="mt-4" role="status">
@@ -139,7 +188,10 @@ export default function RoutePreviewResults({
                 key={item.id}
                 type="button"
                 aria-pressed={item.id === route.id}
-                onClick={() => setSelected(index)}
+                onClick={() => {
+                  setSelected(index);
+                  setCheckpoint(null);
+                }}
                 className="min-h-12 rounded-xl border border-slate-300 px-4 py-2 text-left text-sm aria-pressed:border-blue-600 aria-pressed:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-600"
               >
                 <span className="block font-semibold">
@@ -203,7 +255,17 @@ export default function RoutePreviewResults({
               <tbody>
                 {route.checkpoints.map((point) => (
                   <tr key={point.index} className="border-t border-slate-100">
-                    <td className="p-3">{point.distance_miles.toFixed(1)}</td>
+                    <td className="p-3">
+                      <button
+                        type="button"
+                        aria-label={`Inspect checkpoint ${point.index}`}
+                        aria-pressed={checkpoint === point.index}
+                        onClick={() => setCheckpoint(point.index)}
+                        className="min-h-11 rounded-lg px-2 text-blue-700 underline focus-visible:ring-2 focus-visible:ring-blue-600"
+                      >
+                        {point.distance_miles.toFixed(1)}
+                      </button>
+                    </td>
                     <td className="p-3">
                       {time(point.eta)}
                       {point.index === 0
@@ -239,6 +301,15 @@ export default function RoutePreviewResults({
               </tbody>
             </table>
           </div>
+          {checkpoint !== null && route.checkpoints[checkpoint] && (
+            <div className="mt-3">
+              <CheckpointDetails
+                point={route.checkpoints[checkpoint]}
+                timeZone={timeZone}
+                onClose={() => setCheckpoint(null)}
+              />
+            </div>
+          )}
         </>
       )}
       {preview.provider_mode === 'live' && (

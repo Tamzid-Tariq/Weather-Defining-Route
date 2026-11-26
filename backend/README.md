@@ -249,8 +249,8 @@ pounds and interval, then **Analyze routes**. The map displays all alternatives 
 OpenFreeMap; route buttons select checkpoints and ETA risk zones. Summary cards
 include six risk-distance buckets, average/maximum risk, coverage, eligibility and
 the backend's recommendation explanation. Missing weather stays explicit and
-excludes recommendations; No Travel routes are never recommended. The full
-49-hour area heatmap/slider and complete route-analyses endpoint remain deferred.
+excludes recommendations; No Travel routes are never recommended. Analyze routes
+now uses the complete route-analyses endpoint with a 49-hour area heatmap/slider.
 
 Live provider responses and live place searches are not cached. The development
 server access log records status only, without trip paths/queries. `make up`
@@ -258,3 +258,54 @@ continues to force mock; `make verify` never reads the private .env and all brow
 tests block external traffic. Live smoke checks are separate owner-authorized
 checks, never automated regression dependencies. The lazy MapLibre chunk includes
 its own local worker asset; offline map tests do not download tiles, fonts or styles.
+
+### Weather extension (FR-14-18, WX-01)
+
+**Analyze routes** sends one JSON POST to `/api/v1/route-analyses`; the older
+`route-previews` interfaces remain compatible for route-only/incremental consumers.
+The full response follows docs/API_Contract.md, including Warning objects, an
+opaque analysis ID, normalized request, ETA summaries/recommendation, and a shared
+area heatmap (null only for zero routes). The browser validates the full response
+and adapts warning codes for presentation. The shared synthetic full response is
+`contracts/route-analysis.json`, never a live provider capture.
+
+- Select a mile button in the checkpoint list, or a checkpoint dot on the map,
+  to open ETA, unit-labelled weather, risk/drivers, load rule and missing-data
+  details. Escape or the close button dismisses details. The list works with
+  keyboard navigation and remains usable without WebGL.
+- Route cards and the comparison table show backend eligibility/rank, distances,
+  times, Severe/High miles, average/maximum risk and known-risk coverage. Partial
+  averages are labelled. Selecting an alternative does not request new analysis.
+- **Trip risk (at ETA)** shows checkpoint zones and markers. **Forecast heatmap**
+  shows sampled Polygon areas across the entire route union at the selected clock
+  time. Explore +0 through +48 hours with arrows, Home/End or PageUp/PageDown (six
+  hours). Offset 0 means departure; display times include the chosen zone/offset.
+  Per-hour risk counts and an accessible cell table provide a map alternative.
+- The slider uses stable feature IDs, a separate external store and batched native
+  MapLibre feature-state updates. It does not rebuild sources, call analysis/weather
+  providers or change route summaries/ranking. Unknown has a neutral fill, distinct
+  outline and No data labels. A new analysis resets the hour; mode switches preserve it.
+
+WX-01 geometry: local equirectangular approximation at the route-union midpoint,
+25-mile buffer and initial cells, doubling until at most 200 cells. Supported
+route vertices are within latitude -60..60 degrees, with latitude span <=30 degrees
+and unwrapped longitude span <=60 degrees; unsupported date-line/polar Polygon
+representations return 422 UNSUPPORTED_GEOMETRY. This is approximate sampled weather
+risk, not a continuous weather field. Enumeration is bounded before cell creation
+(4,096 bounding-box candidates, 2 million segment/cell checks per attempt).
+
+The existing live limits are unchanged. ETA weather reserves its worst-case retry
+and unit allowance first. Remaining allowance may coarsen the grid; unfetched cells
+remain Unknown with WEATHER_PARTIAL. A failed grid does not invalidate complete
+ETA weather or alter its recommendation. Missing ETA weather does make the route
+ineligible, and conclusive No Travel remains No Travel even with missing fields.
+Quota exhaustion stops further dispatch; no paid fallback or response cache.
+Normal hosted live analysis also requires the map gate FT-4; LD-01 permits the
+existing loopback app. No production gate is passed by this implementation.
+
+Verification uses synthetic providers and the existing external-network guard.
+`forecast.spec.ts` additionally uses a local 200-area fixture to inspect actual
+native states across all 49 hours, source update counts, unchanged recommendations
+and request counts, and records input-to-feature-state p95 timing. It exercises
+native checkpoint clicking as well as the list equivalent. Live smoke evidence
+and measured outcomes are recorded separately in PROGRESS.md.

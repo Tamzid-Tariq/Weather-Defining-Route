@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { ApiError, previewRoutes, type Place, type RoutePreview } from '../api/preview';
+import { analyzeRoutes } from '../api/analysis';
 import LocationSearch from '../features/planner/LocationSearch';
 import RoutePreviewResults from '../features/planner/RoutePreviewResults';
 import TripDetailsForm, { type TripField } from '../features/planner/TripDetailsForm';
@@ -187,7 +188,7 @@ export default function TripPlanner({
     const controller = new AbortController();
     activeRequest.current = controller;
     dispatch({ type: 'start' });
-    void previewRoutes(
+    void (assessWeather ? analyzeRoutes : previewRoutes)(
       {
         origin: { label: state.origin.label, coordinates: state.origin.coordinates },
         destination: {
@@ -199,7 +200,6 @@ export default function TripPlanner({
         checkpoint_interval_miles: Number(state.values.checkpointInterval),
       },
       controller.signal,
-      assessWeather,
     )
       .then((preview) => {
         if (!controller.signal.aborted)

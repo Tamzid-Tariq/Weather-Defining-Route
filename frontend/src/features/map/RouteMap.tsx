@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { PreviewRoute } from '../../api/preview';
+import type { PreviewRoute, Heatmap } from '../../api/preview';
 import { buildRouteLayers, localStyle } from './layers';
+import { riskMetadata } from '../../domain/risk';
+import CheckpointDetails from '../results/CheckpointDetails';
+import {
+  bindForecast,
+  buildHeatmapFeatures,
+  type ForecastStore,
+} from '../heatmap/forecast';
+import ForecastControls from '../heatmap/ForecastControls';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -13,12 +22,36 @@ interface Props {
   selectedId: string;
   liveBasemap: boolean;
   onSelect: (id: string) => void;
+  timeZone?: string;
+  selectedCheckpoint?: number | null;
+  onCheckpointSelect?: (index: number | null) => void;
+  heatmap?: Heatmap | null;
+  forecastStore?: ForecastStore;
 }
 
-export default function RouteMap({ routes, selectedId, liveBasemap, onSelect }: Props) {
+export default function RouteMap({
+  routes,
+  selectedId,
+  liveBasemap,
+  onSelect,
+  timeZone = 'UTC',
+  selectedCheckpoint = null,
+  onCheckpointSelect,
+  heatmap = null,
+  forecastStore,
+}: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const selection = useRef(onSelect);
+  const checkpointSelection = useRef(onCheckpointSelect);
+  checkpointSelection.current = onCheckpointSelect;
+  const [popupNode, setPopupNode] = useState<HTMLDivElement | null>(null);
+  const [mode, setMode] = useState<'trip' | 'forecast'>('trip');
+  const viewMode = useRef(mode);
+  viewMode.current = mode;
+  const displayBounds = useRef<maplibregl.LngLatBounds | null>(null);
+  const forecastData = useRef(heatmap);
+  forecastData.current = heatmap;
   const routeBounds = useRef<maplibregl.LngLatBounds | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -64,9 +97,23 @@ export default function RouteMap({ routes, selectedId, liveBasemap, onSelect }: 
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
       });
+      instance.addSource('trip-checkpoints', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      instance.addSource('forecast-areas', {
+        type: 'geojson',
+        promoteId: 'cell_id',
+        data: { type: 'FeatureCollection', features: [] },
+      });
       for (const [name, letter, color] of [
         ['origin', 'O', '#0f766e'],
         ['destination', 'D', '#9f1239'],
+        ...Object.entries(riskMetadata).map(([level, data]) => [
+          `risk-${level}`,
+          data.symbol,
+          data.color,
+        ]),
       ]) {
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 48;
@@ -79,7 +126,14 @@ export default function RouteMap({ routes, selectedId, liveBasemap, onSelect }: 
         drawing.lineWidth = 4;
         drawing.strokeStyle = '#ffffff';
         drawing.stroke();
-        drawing.fillStyle = '#ffffff';
+        drawing.fillStyle = [
+          'risk-low',
+          'risk-moderate',
+          'risk-high',
+          'risk-unknown',
+        ].includes(name)
+          ? '#0f172a'
+          : '#ffffff';
         drawing.font = 'bold 22px sans-serif';
         drawing.textAlign = 'center';
         drawing.textBaseline = 'middle';
@@ -141,7 +195,102 @@ export default function RouteMap({ routes, selectedId, liveBasemap, onSelect }: 
           'icon-allow-overlap': true,
         },
       });
+      instance.addLayer(
+        {
+          id: 'checkpoint-dots',
+          type: 'circle',
+          source: 'trip-checkpoints',
+          maxzoom: 7,
+          paint: {
+            'circle-color': ['get', 'color'],
+            'circle-radius': 4,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 1,
+          },
+        },
+        'endpoint-markers',
+      );
+      instance.addLayer(
+        {
+          id: 'checkpoint-icons',
+          type: 'symbol',
+          source: 'trip-checkpoints',
+          minzoom: 7,
+          layout: {
+            'icon-image': ['get', 'marker'],
+            'icon-size': 0.55,
+            'icon-allow-overlap': true,
+          },
+        },
+        'endpoint-markers',
+      );
+      instance.addLayer(
+        {
+          id: 'forecast-fill',
+          type: 'fill',
+          source: 'forecast-areas',
+          layout: { visibility: 'none' },
+          paint: {
+            'fill-color': [
+              'coalesce',
+              ['feature-state', 'color'],
+              riskMetadata.unknown.color,
+            ],
+            'fill-opacity': 0.4,
+          },
+        },
+        'route-casing',
+      );
+      instance.addLayer(
+        {
+          id: 'forecast-outline',
+          type: 'line',
+          source: 'forecast-areas',
+          layout: { visibility: 'none' },
+          paint: {
+            'line-color': [
+              'case',
+              ['boolean', ['feature-state', 'unknown'], true],
+              '#334155',
+              '#64748b',
+            ],
+            'line-width': [
+              'case',
+              ['boolean', ['feature-state', 'unknown'], true],
+              1.5,
+              0.4,
+            ],
+          },
+        },
+        'route-casing',
+      );
+      for (const layer of ['checkpoint-dots', 'checkpoint-icons']) {
+        instance.on('click', layer, (event) => {
+          const index = event.features?.[0]?.properties?.checkpoint_index;
+          if (typeof index === 'number') checkpointSelection.current?.(index);
+        });
+        instance.on('mouseenter', layer, () => {
+          instance.getCanvas().style.cursor = 'pointer';
+        });
+        instance.on('mouseleave', layer, () => {
+          instance.getCanvas().style.cursor = '';
+        });
+      }
+      instance.on('click', (event) => {
+        if (
+          instance.queryRenderedFeatures(event.point, {
+            layers: ['checkpoint-dots', 'checkpoint-icons'],
+          }).length === 0
+        )
+          checkpointSelection.current?.(null);
+      });
       instance.on('click', 'route-lines', (event) => {
+        if (
+          instance.queryRenderedFeatures(event.point, {
+            layers: ['checkpoint-dots', 'checkpoint-icons'],
+          }).length
+        )
+          return;
         const id = event.features?.[0]?.properties?.route_id;
         if (typeof id === 'string') selection.current(id);
       });
@@ -166,11 +315,56 @@ export default function RouteMap({ routes, selectedId, liveBasemap, onSelect }: 
         instance.queryRenderedFeatures(undefined, { layers: ['endpoint-markers'] })
           .length,
       );
+      instance.getCanvas().dataset.renderedCheckpointCount = String(
+        new Set(
+          instance
+            .queryRenderedFeatures(undefined, {
+              layers: ['checkpoint-dots', 'checkpoint-icons'],
+            })
+            .map((feature) => feature.properties?.checkpoint_index),
+        ).size,
+      );
+      instance.getCanvas().dataset.renderedCheckpoints = JSON.stringify(
+        instance
+          .queryRenderedFeatures(undefined, {
+            layers: ['checkpoint-dots', 'checkpoint-icons'],
+          })
+          .filter((feature) => feature.geometry.type === 'Point')
+          .map((feature) => {
+            const point =
+              feature.geometry.type === 'Point'
+                ? instance.project([
+                    feature.geometry.coordinates[0],
+                    feature.geometry.coordinates[1],
+                  ])
+                : { x: 0, y: 0 };
+            return {
+              index: feature.properties?.checkpoint_index,
+              x: point.x,
+              y: point.y,
+            };
+          }),
+      );
+      const cells = forecastData.current?.cells ?? [];
+      instance.getCanvas().dataset.renderedCellCount = String(
+        new Set(
+          instance
+            .queryRenderedFeatures(undefined, { layers: ['forecast-fill'] })
+            .map((feature) => feature.id),
+        ).size,
+      );
+      instance.getCanvas().dataset.forecastStateLevels = JSON.stringify(
+        cells.map(
+          (cell) =>
+            instance.getFeatureState({ source: 'forecast-areas', id: cell.id }).level ??
+            null,
+        ),
+      );
     });
     const observer = new ResizeObserver(() => {
       instance.resize();
-      if (routeBounds.current && !routeBounds.current.isEmpty())
-        instance.fitBounds(routeBounds.current, {
+      if (displayBounds.current && !displayBounds.current.isEmpty())
+        instance.fitBounds(displayBounds.current, {
           padding: 40,
           maxZoom: 11,
           duration: 0,
@@ -191,6 +385,20 @@ export default function RouteMap({ routes, selectedId, liveBasemap, onSelect }: 
     const layers = buildRouteLayers(routes, selectedId);
     (instance.getSource('trip-routes') as GeoJSONSource).setData(layers.routes);
     (instance.getSource('trip-zones') as GeoJSONSource).setData(layers.zones);
+    const selectedRoute = routes.find((route) => route.id === selectedId);
+    (instance.getSource('trip-checkpoints') as GeoJSONSource).setData({
+      type: 'FeatureCollection',
+      features: (selectedRoute?.checkpoints ?? []).map((point) => ({
+        type: 'Feature',
+        id: point.index,
+        geometry: { type: 'Point', coordinates: point.coordinates },
+        properties: {
+          checkpoint_index: point.index,
+          color: riskMetadata[point.risk?.level ?? 'unknown'].color,
+          marker: `risk-${point.risk?.level ?? 'unknown'}`,
+        },
+      })),
+    });
     const geometry = routes[0]?.geometry.coordinates;
     (instance.getSource('trip-endpoints') as GeoJSONSource).setData({
       type: 'FeatureCollection',
@@ -213,16 +421,138 @@ export default function RouteMap({ routes, selectedId, liveBasemap, onSelect }: 
     for (const route of routes)
       for (const point of route.geometry.coordinates) bounds.extend(point);
     routeBounds.current = bounds;
-    if (!bounds.isEmpty())
+    if (viewMode.current === 'trip') displayBounds.current = bounds;
+    if (!bounds.isEmpty() && viewMode.current === 'trip')
       instance.fitBounds(bounds, { padding: 40, maxZoom: 11, duration: 0 });
     const canvas = instance.getCanvas();
     canvas.dataset.routeCount = String(layers.routes.features.length);
     canvas.dataset.zoneCount = String(layers.zones.features.length);
     canvas.dataset.selectedRoute = selectedId;
+    canvas.dataset.tripSourceUpdates = String(
+      Number(canvas.dataset.tripSourceUpdates ?? 0) + 1,
+    );
   }, [ready, routes, selectedId]);
 
+  useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance) return;
+    (instance.getSource('forecast-areas') as GeoJSONSource).setData(
+      heatmap
+        ? buildHeatmapFeatures(heatmap)
+        : { type: 'FeatureCollection', features: [] },
+    );
+    const canvas = instance.getCanvas();
+    canvas.dataset.forecastSourceUpdates = String(
+      Number(canvas.dataset.forecastSourceUpdates ?? 0) + 1,
+    );
+  }, [ready, heatmap]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance || !heatmap || !forecastStore) return;
+    return bindForecast(instance, heatmap, forecastStore, (hour, elapsed) => {
+      const canvas = instance.getCanvas();
+      canvas.dataset.forecastHour = String(hour);
+      if (elapsed !== null) canvas.dataset.forecastTimingMs = String(elapsed);
+    });
+  }, [ready, heatmap, forecastStore]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance) return;
+    for (const layer of ['forecast-fill', 'forecast-outline'])
+      instance.setLayoutProperty(
+        layer,
+        'visibility',
+        mode === 'forecast' ? 'visible' : 'none',
+      );
+    for (const layer of [
+      'risk-zones',
+      'unknown-zones',
+      'checkpoint-dots',
+      'checkpoint-icons',
+    ])
+      instance.setLayoutProperty(
+        layer,
+        'visibility',
+        mode === 'trip' ? 'visible' : 'none',
+      );
+    instance.getCanvas().dataset.forecastMode = mode;
+    const bounds =
+      mode === 'forecast' && heatmap
+        ? new maplibregl.LngLatBounds()
+        : routeBounds.current;
+    if (mode === 'forecast' && heatmap && bounds)
+      for (const cell of heatmap.cells)
+        for (const ring of cell.geometry.coordinates)
+          for (const point of ring) bounds.extend(point);
+    displayBounds.current = bounds;
+    if (bounds && !bounds.isEmpty())
+      instance.fitBounds(bounds, { padding: 30, maxZoom: 11, duration: 0 });
+  }, [ready, mode, heatmap]);
+
+  useEffect(() => {
+    setMode('trip');
+  }, [heatmap]);
+
+  const activePoint = routes
+    .find((route) => route.id === selectedId)
+    ?.checkpoints.find((point) => point.index === selectedCheckpoint);
+  useEffect(() => {
+    const instance = map.current;
+    if (!ready || !instance || !activePoint) return;
+    const node = document.createElement('div');
+    const popup = new maplibregl.Popup({ closeOnClick: false, maxWidth: '320px' })
+      .setLngLat(activePoint.coordinates)
+      .setDOMContent(node)
+      .addTo(instance);
+    let closing = false;
+    popup.on('close', () => {
+      if (!closing) checkpointSelection.current?.(null);
+    });
+    setPopupNode(node);
+    instance.flyTo({
+      center: activePoint.coordinates,
+      zoom: Math.max(instance.getZoom(), 7),
+      duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200,
+    });
+    return () => {
+      closing = true;
+      popup.remove();
+      setPopupNode(null);
+    };
+  }, [ready, activePoint]);
+
   return (
-    <section aria-label="All route alternatives on a map" className="mt-5 min-w-0">
+    <section
+      aria-label="All route alternatives on a map"
+      className="mt-5 min-w-0"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') checkpointSelection.current?.(null);
+      }}
+    >
+      {heatmap && (
+        <div
+          role="group"
+          aria-label="Map weather mode"
+          className="mb-3 flex flex-wrap gap-2"
+        >
+          {(['trip', 'forecast'] as const).map((value) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={mode === value}
+              onClick={() => {
+                setMode(value);
+                if (value === 'forecast') checkpointSelection.current?.(null);
+              }}
+              className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm aria-pressed:border-blue-600 aria-pressed:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-600"
+            >
+              {value === 'trip' ? 'Trip risk (at ETA)' : 'Forecast heatmap'}
+            </button>
+          ))}
+        </div>
+      )}
       <p className="mb-2 text-xs text-slate-600">
         {liveBasemap
           ? 'OpenFreeMap basemap · all route alternatives'
@@ -233,6 +563,19 @@ export default function RouteMap({ routes, selectedId, liveBasemap, onSelect }: 
         ref={container}
         className="h-80 w-full overflow-hidden rounded-xl border border-slate-200"
       />
+      {mode === 'forecast' && heatmap && forecastStore && (
+        <ForecastControls heatmap={heatmap} store={forecastStore} timeZone={timeZone} />
+      )}
+      {popupNode &&
+        activePoint &&
+        createPortal(
+          <CheckpointDetails
+            point={activePoint}
+            timeZone={timeZone}
+            onClose={() => checkpointSelection.current?.(null)}
+          />,
+          popupNode,
+        )}
       {!ready && !failed && (
         <p role="status" className="mt-2 text-sm">
           Loading route map…
