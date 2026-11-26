@@ -1,3 +1,5 @@
+import TripPlanner from './app/TripPlanner';
+
 export default function App() {
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50 font-sans text-slate-900">
@@ -29,7 +31,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-6 py-16 sm:px-10 sm:py-24">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-6 py-10 sm:px-10 sm:py-16">
         <div className="grid w-full gap-12 lg:grid-cols-[1.2fr_1fr] lg:items-center">
           <div>
             <p className="mb-5 text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">
@@ -43,20 +45,8 @@ export default function App() {
             </p>
           </div>
 
-          <section
-            aria-labelledby="preview-heading"
-            className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9"
-          >
-            <p className="mb-5 inline-flex rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800">
-              Planning workspace
-            </p>
-            <h2 id="preview-heading" className="text-xl font-semibold tracking-tight">
-              The journey starts here.
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
-              Route planning is not available in this preview. No trip has been
-              analyzed.
-            </p>
+          <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
+            <TripPlanner />
             <div className="mt-7 border-t border-slate-100 pt-5 text-xs leading-5 text-slate-500">
               No live routing or weather services are connected.
             </div>

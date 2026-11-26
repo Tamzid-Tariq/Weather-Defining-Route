@@ -1,0 +1,12 @@
+{
+  "version": 8,
+  "name": "Synthetic local empty style; no external map resources",
+  "sources": {},
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": { "background-color": "#eef3f7" }
+    }
+  ]
+}
