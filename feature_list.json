@@ -1,0 +1,662 @@
+[
+  {
+    "id": "F001",
+    "behavior": "Initialize reproducible Django + React skeleton; health and render baseline",
+    "depends_on": [],
+    "requirements": [
+      "NFR-07",
+      "NFR-08"
+    ],
+    "allowed_paths": [
+      "backend/**",
+      "frontend/**",
+      "Makefile",
+      "init.sh",
+      ".gitignore",
+      ".env.example",
+      ".python-version",
+      ".nvmrc"
+    ],
+    "acceptance_criteria": [
+      "Owner approves exact compatible versions and dependency lockfiles first",
+      "Health returns 200 without provider calls; frontend renders",
+      "Document and manually verify make up; no feature code"
+    ],
+    "verification": "make setup && python -m pytest backend/tests/integration/test_health.py -q && npm --prefix frontend run test -- --run baseline.test",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F002",
+    "behavior": "Establish static, test and build commands",
+    "depends_on": [
+      "F001"
+    ],
+    "requirements": [
+      "NFR-02",
+      "NFR-08"
+    ],
+    "allowed_paths": [
+      "Makefile",
+      "backend/**",
+      "frontend/**",
+      "scripts/**"
+    ],
+    "acceptance_criteria": [
+      "Ruff/format, ESLint/Prettier/typecheck, tests and build propagate failure",
+      "Synthetic secret scan; no real credentials"
+    ],
+    "verification": "make lint && make test && make build",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F003",
+    "behavior": "Establish E2E, CI and full verification gate",
+    "depends_on": [
+      "F002"
+    ],
+    "requirements": [
+      "NFR-07",
+      "NFR-08"
+    ],
+    "allowed_paths": [
+      "Makefile",
+      "scripts/**",
+      ".github/workflows/**",
+      "frontend/playwright.config.ts",
+      "frontend/e2e/**",
+      "contracts/**",
+      "frontend/package.json",
+      "frontend/package-lock.json"
+    ],
+    "acceptance_criteria": [
+      "Mock browser smoke test; CI locked setup and make verify",
+      "Fail on required check failures; local map fixture, no live network",
+      "Any lockfile change requires prior specific owner approval; use existing approved dependencies."
+    ],
+    "verification": "make verify",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F004",
+    "behavior": "Validate trip inputs and normalize UTC",
+    "depends_on": [
+      "F003"
+    ],
+    "requirements": [
+      "FR-01",
+      "FR-02",
+      "FR-03",
+      "FR-04"
+    ],
+    "allowed_paths": [
+      "backend/apps/api/**",
+      "backend/tests/**"
+    ],
+    "acceptance_criteria": [
+      "API contract validation and defaults; explicit timezone; injected clock; no provider call"
+    ],
+    "verification": "python -m pytest backend/tests/unit/test_trip_validation.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F005",
+    "behavior": "Implement base risk thresholds and rules metadata",
+    "depends_on": [
+      "F003"
+    ],
+    "requirements": [
+      "FR-09"
+    ],
+    "allowed_paths": [
+      "backend/apps/risk/**",
+      "backend/apps/api/**",
+      "backend/config/urls.py",
+      "backend/tests/**"
+    ],
+    "acceptance_criteria": [
+      "All base threshold vectors; ordinal enum; versioned risk-rules endpoint; invalid inputs never low"
+    ],
+    "verification": "python -m pytest backend/tests/unit/test_weather_risk.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F006",
+    "behavior": "Apply wind load rules and classify complete/incomplete samples",
+    "depends_on": [
+      "F005"
+    ],
+    "requirements": [
+      "FR-09",
+      "FR-10",
+      "FR-18"
+    ],
+    "allowed_paths": [
+      "backend/apps/risk/**",
+      "backend/tests/**"
+    ],
+    "acceptance_criteria": [
+      "Strict comparisons, LR-1–3, known No Travel preserved, drivers and min_level, unknown handling"
+    ],
+    "verification": "python -m pytest backend/tests/unit/test_checkpoint_risk.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F007",
+    "behavior": "Compute route geometry distances, checkpoints and centered zones",
+    "depends_on": [
+      "F003"
+    ],
+    "requirements": [
+      "FR-06",
+      "FR-11"
+    ],
+    "allowed_paths": [
+      "backend/apps/geo/**",
+      "backend/tests/**"
+    ],
+    "acceptance_criteria": [
+      "Exact endpoint and interval handling; full zone partition and clipped lines; invalid geometry rejected; cap enforced by orchestration"
+    ],
+    "verification": "python -m pytest backend/tests/unit/test_geometry.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F008",
+    "behavior": "Calculate cumulative checkpoint ETAs",
+    "depends_on": [
+      "F007"
+    ],
+    "requirements": [
+      "FR-07"
+    ],
+    "allowed_paths": [
+      "backend/apps/geo/**",
+      "backend/tests/**"
+    ],
+    "acceptance_criteria": [
+      "Profile interpolation and fallback warning; monotonic ETA; exact arrival"
+    ],
+    "verification": "python -m pytest backend/tests/unit/test_eta.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F009",
+    "behavior": "Summarize risk miles and rank eligible routes",
+    "depends_on": [
+      "F006",
+      "F007"
+    ],
+    "requirements": [
+      "FR-11",
+      "FR-12"
+    ],
+    "allowed_paths": [
+      "backend/apps/risk/**",
+      "backend/tests/**"
+    ],
+    "acceptance_criteria": [
+      "Complete weather eligibility; strict unrounded ranking; all statuses, tie breaks and criterion; worked example"
+    ],
+    "verification": "python -m pytest backend/tests/unit/test_recommendation.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F010",
+    "behavior": "Implement geocoding provider adapter and places endpoint using mocks",
+    "depends_on": [
+      "F003"
+    ],
+    "requirements": [
+      "FR-01",
+      "FR-18"
+    ],
+    "allowed_paths": [
+      "backend/apps/geocoding/**",
+      "backend/apps/api/**",
+      "backend/config/urls.py",
+      "backend/tests/**"
+    ],
+    "acceptance_criteria": [
+      "Validated candidates, empty result, safe errors; TomTom interface fixture, no live calls"
+    ],
+    "verification": "python -m pytest backend/tests/integration/test_places.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F011",
+    "behavior": "Implement truck routing adapter against fixtures",
+    "depends_on": [
+      "F008"
+    ],
+    "requirements": [
+      "FR-05",
+      "FR-07"
+    ],
+    "allowed_paths": [
+      "backend/apps/routing/**",
+      "backend/tests/**"
+    ],
+    "acceptance_criteria": [
+      "One primary + up to two alternatives; immutable provider index; profile validation; cache key exact; no gross weight substitution"
+    ],
+    "verification": "python -m pytest backend/tests/integration/test_routing.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F012",
+    "behavior": "Implement weather adapter, normalization and forecast alignment against fixtures",
+    "depends_on": [
+      "F006",
+      "F008"
+    ],
+    "requirements": [
+      "FR-08",
+      "FR-18"
+    ],
+    "allowed_paths": [
+      "backend/apps/weather/**",
+      "backend/tests/**"
+    ],
+    "acceptance_criteria": [
+      "Units verified against fixture metadata, alignment, missing fields/horizon, dedup, batching, deadline and quota handling; no real API"
+    ],
+    "verification": "python -m pytest backend/tests/integration/test_weather.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F013",
+    "behavior": "Generate bounded spatial grid and 49 forecast snapshots",
+    "depends_on": [
+      "F007",
+      "F012"
+    ],
+    "requirements": [
+      "FR-16",
+      "FR-17"
+    ],
+    "allowed_paths": [
+      "backend/apps/geo/**",
+      "backend/apps/risk/**",
+      "backend/apps/weather/**",
+      "backend/tests/**"
+    ],
+    "acceptance_criteria": [
+      "25-mile buffer and initial width, coarsen to ≤200 cells; stable IDs; area geometry; 49 aligned snapshots; no effect on rank",
+      "Owner approves projection/extent and bounded enumeration in plan; unsupported geometry explicit 422."
+    ],
+    "verification": "python -m pytest backend/tests/unit/test_corridor.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F014",
+    "behavior": "Integrate complete analysis endpoint and shared contract fixtures",
+    "depends_on": [
+      "F004",
+      "F009",
+      "F010",
+      "F011",
+      "F012",
+      "F013"
+    ],
+    "requirements": [
+      "FR-05",
+      "FR-06",
+      "FR-07",
+      "FR-08",
+      "FR-09",
+      "FR-10",
+      "FR-11",
+      "FR-12",
+      "FR-16",
+      "FR-17",
+      "FR-18"
+    ],
+    "allowed_paths": [
+      "backend/apps/analysis/**",
+      "backend/apps/api/**",
+      "backend/config/**",
+      "backend/tests/**",
+      "contracts/**"
+    ],
+    "acceptance_criteria": [
+      "Contract success/partial/no-route/errors; deadline and budgets; preflight ETA workload; mock/live fail closed; centered zones and heatmap present"
+    ],
+    "verification": "python -m pytest backend/tests/integration/test_analysis.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F015",
+    "behavior": "Implement typed API client and trip planner",
+    "depends_on": [
+      "F014"
+    ],
+    "requirements": [
+      "FR-01",
+      "FR-02",
+      "FR-03",
+      "FR-04"
+    ],
+    "allowed_paths": [
+      "frontend/src/api/**",
+      "frontend/src/app/**",
+      "frontend/src/features/planner/**",
+      "frontend/src/components/**",
+      "frontend/src/App.tsx",
+      "frontend/src/lib/**"
+    ],
+    "acceptance_criteria": [
+      "Geocode debounce/cancellation; selected coordinates, explicit offset, load and interval; submit only on Analyze; stale results marked"
+    ],
+    "verification": "npm --prefix frontend run test -- --run planner.test",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F016",
+    "behavior": "Implement route comparison and recommendation presentation",
+    "depends_on": [
+      "F015"
+    ],
+    "requirements": [
+      "FR-12",
+      "FR-15"
+    ],
+    "allowed_paths": [
+      "frontend/src/features/results/**",
+      "frontend/src/app/**",
+      "frontend/src/components/**",
+      "frontend/src/domain/**",
+      "frontend/src/App.tsx",
+      "frontend/src/lib/**"
+    ],
+    "acceptance_criteria": [
+      "All alternatives and summary metrics; reasons and partial data; non-color labels; no duplicated ranking"
+    ],
+    "verification": "npm --prefix frontend run test -- --run results.test",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F017",
+    "behavior": "Establish MapLibre map with local test style",
+    "depends_on": [
+      "F015"
+    ],
+    "requirements": [
+      "FR-13"
+    ],
+    "allowed_paths": [
+      "frontend/src/features/map/**",
+      "frontend/src/app/**",
+      "frontend/src/App.tsx",
+      "frontend/src/components/**"
+    ],
+    "acceptance_criteria": [
+      "Stable map instance, lazy load, fit trip bounds, mock style; live style only after FT-4/5"
+    ],
+    "verification": "npm --prefix frontend run test -- --run map.test",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F018",
+    "behavior": "Render all route geometries and centered risk zones",
+    "depends_on": [
+      "F016",
+      "F017"
+    ],
+    "requirements": [
+      "FR-13",
+      "FR-15"
+    ],
+    "allowed_paths": [
+      "frontend/src/features/map/**",
+      "frontend/src/domain/**",
+      "frontend/src/features/results/**",
+      "frontend/src/app/**"
+    ],
+    "acceptance_criteria": [
+      "All routes, selection, exact zone boundaries, risk legend and unknown styling"
+    ],
+    "verification": "npm --prefix frontend run test -- --run routeLayers.test",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F019",
+    "behavior": "Show interactive checkpoints with ETA and weather",
+    "depends_on": [
+      "F018"
+    ],
+    "requirements": [
+      "FR-14"
+    ],
+    "allowed_paths": [
+      "frontend/src/features/map/**",
+      "frontend/src/features/results/**",
+      "frontend/src/app/**",
+      "frontend/src/components/**"
+    ],
+    "acceptance_criteria": [
+      "Checkpoint popup/list with ETA, weather, risk, data status, keyboard alternative"
+    ],
+    "verification": "npm --prefix frontend run test -- --run checkpoints.test",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F020",
+    "behavior": "Render spatial forecast area layer and responsive slider",
+    "depends_on": [
+      "F019",
+      "F013"
+    ],
+    "requirements": [
+      "FR-16",
+      "FR-17",
+      "NFR-04",
+      "NFR-05"
+    ],
+    "allowed_paths": [
+      "frontend/src/features/heatmap/**",
+      "frontend/src/features/map/**",
+      "frontend/src/app/**",
+      "frontend/src/components/**",
+      "frontend/src/domain/**"
+    ],
+    "acceptance_criteria": [
+      "49 hours, departure time reference, stable features, unknown neutral, area fill, no network or reranking"
+    ],
+    "verification": "npm --prefix frontend run test -- --run heatmap.test",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F021",
+    "behavior": "Complete loading/error/stale states and responsive accessible UI",
+    "depends_on": [
+      "F020"
+    ],
+    "requirements": [
+      "FR-18",
+      "NFR-03",
+      "NFR-10",
+      "NFR-11"
+    ],
+    "allowed_paths": [
+      "frontend/src/**",
+      "frontend/e2e/**"
+    ],
+    "acceptance_criteria": [
+      "Responsive desktop/mobile, accessible input and focus, clear errors, no-route and all-unknown cases, attribution placeholders until verified"
+    ],
+    "verification": "npm --prefix frontend run e2e -- ui.spec.ts",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F022",
+    "behavior": "Verify cache, quotas, security and deadline regression behavior",
+    "depends_on": [
+      "F014",
+      "F021"
+    ],
+    "requirements": [
+      "NFR-01",
+      "NFR-02",
+      "NFR-09"
+    ],
+    "allowed_paths": [
+      "backend/tests/**",
+      "frontend/e2e/**",
+      "frontend/src/**",
+      "backend/apps/**"
+    ],
+    "acceptance_criteria": [
+      "Best-effort throttle, provider budget, retries, redaction, synthetic bundle scan; no live traffic"
+    ],
+    "verification": "python -m pytest backend/tests/integration/test_quota_security.py -q",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F023",
+    "behavior": "Execute full trip and map E2E tests and performance checks",
+    "depends_on": [
+      "F022"
+    ],
+    "requirements": [
+      "NFR-03",
+      "NFR-04",
+      "NFR-05",
+      "NFR-08",
+      "NFR-11"
+    ],
+    "allowed_paths": [
+      "frontend/e2e/**",
+      "frontend/src/**",
+      "backend/tests/**",
+      "contracts/**"
+    ],
+    "acceptance_criteria": [
+      "Three-route flow, map actual rendering, slider 0–48, no API calls, performance target, a11y; evidence recorded"
+    ],
+    "verification": "npm --prefix frontend run e2e -- trip.spec.ts",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F024",
+    "behavior": "Independent offline review and release-candidate verification",
+    "depends_on": [
+      "F023"
+    ],
+    "requirements": [
+      "NFR-06",
+      "NFR-08"
+    ],
+    "allowed_paths": [],
+    "acceptance_criteria": [
+      "Independent reviewer checks requirements, diffs and tests; coverage targets and all offline features passing; no implementation changes in this feature; fixes require owner-approved separate scope"
+    ],
+    "verification": "make verify",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F025",
+    "behavior": "Configure approved live providers and deploy free same-origin app",
+    "depends_on": [
+      "F024"
+    ],
+    "requirements": [
+      "NFR-01",
+      "NFR-02",
+      "NFR-09"
+    ],
+    "allowed_paths": [
+      "vercel.json",
+      "backend/config/**",
+      "backend/apps/routing/**",
+      "backend/apps/geocoding/**",
+      "backend/apps/weather/**",
+      "backend/apps/analysis/**",
+      "frontend/src/features/map/**",
+      "frontend/src/app/**",
+      "backend/tests/**",
+      "frontend/src/**/*.test.*",
+      ".env.example"
+    ],
+    "acceptance_criteria": [
+      "All FT gates approved; owner sets secrets and approves deployment; hosted smoke verifies real routes/weather/map, quotas, attribution and correct behavior; no paid services"
+    ],
+    "verification": "make verify",
+    "required_live_gates": [
+      "FT-1",
+      "FT-2",
+      "FT-3",
+      "FT-4",
+      "FT-5"
+    ],
+    "state": "not_started",
+    "evidence": null
+  },
+  {
+    "id": "F026",
+    "behavior": "Finalize documentation and walkthrough",
+    "depends_on": [
+      "F025"
+    ],
+    "requirements": [
+      "Deliverables"
+    ],
+    "allowed_paths": [
+      "README.md"
+    ],
+    "acceptance_criteria": [
+      "README setup, architecture, assumptions, tested limits and hosted URL; owner verifies GitHub visibility and records 5–10 min walkthrough; no secrets or simulated live claims"
+    ],
+    "verification": "make verify",
+    "required_live_gates": [],
+    "state": "not_started",
+    "evidence": null
+  }
+]

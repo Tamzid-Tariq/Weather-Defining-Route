@@ -1,0 +1,65 @@
+# Decision register
+
+Status: **proposed baseline for human review**. This register does not itself constitute the owner's approval. The original assignment and the owner's $0 budget are fixed. All other decisions below become binding when the owner explicitly approves this baseline (record date and commit). Until then, only read-only planning is authorized. Never silently change a decision.
+
+## Fixed constraints
+
+| ID | Decision | Source |
+|---|---|---|
+| ADR-001 | React frontend, Django backend; original assignment behavior and evaluation criteria | Assignment |
+| ADR-002 | Total expenditure $0; no paid services, trial requiring payment, automatic overages or paid fallback | Owner |
+| ADR-003 | Human owns specifications, scope, approval, verification and commits; WIP=1 | Owner / workshop |
+| ADR-004 | Ranking priority: Severe miles, High miles, average risk, duration | Assignment |
+
+## Proposed baseline decisions
+
+Approval of this baseline adopts the following implementation policies for mock/offline development; live provider work still requires the gates below. OD-09, OD-10 and OD-12 are not assigned in the supplied documents; do not reuse them without checking other existing specifications.
+
+| ID | Decision | Rationale / source of truth |
+|---|---|---|
+| OD-01 | Continuous wind intervals; overlapping rain/snow boundaries go to higher category; rain >1 and snow >3 only are No Travel | Risk_Engine §4 |
+| OD-02 | Sustained wind at 10 m, liquid rain plus showers, snowfall depth; normalize actual reported units; live semantics subject to FT-2 | Risk_Engine §3 |
+| OD-03 | Nearest wind hour (ties up); precipitation interval [t−1h,t); no interpolation or clamping | Risk_Engine §8; FT-2 |
+| OD-04 | Maximum ordinal hazard; wind-only load overrides; LR-1 ID reported at wind ≥55 | Risk_Engine §5–6 |
+| OD-05 | Centered checkpoint zones; same boundaries on map and in metrics | Risk_Engine §9 |
+| OD-06 | Strict lexicographic ranking in canonical units, no display rounding in ranking; distance then immutable provider index break exact ties | Risk_Engine §12 |
+| OD-07 | Every ETA checkpoint must have complete valid weather; any No Travel excludes; unknown miles never rewarded | Risk_Engine §7, §11 |
+| OD-08 | Departures from current time through now + 48h inclusive; UTC internal; client sends explicit offset; no invented data beyond forecast | API_Contract §2–4; FT-2 |
+| OD-11 | Slider 0–48h inclusive relative to departure; does not alter ETA recommendation | Risk_Engine §13 |
+| OD-13 | Stateless app, best-effort per-instance cache; Vercel candidate for both frontend and Django, conditional on FT-3/FT-5 | Architecture §10, §13 |
+| OD-14 | TomTom primary candidate; no automatic alternative provider if gates fail | Architecture §4.2 |
+| OD-15 | Proposed dependency allowlist below; local venv + npm, Docker not required | Rules §4 |
+| OD-16 | Truck mode, provider default vehicle dimensions/weight; entered cargo is used only for risk; no independent clearance verification | Architecture §6.2 |
+| OD-17 | Area grid around union of routes: 25-mile buffer, initial 25-mile cells, double width until ≤200 cells; ETA samples take priority, hard live budgets after FT-2/FT-3/FT-5 | Architecture §8, §10 |
+| OD-18 | API validation, response shape, error/status conventions and limits | API_Contract |
+| OD-19 | Verification commands, feature transitions and owner-only final approval | Rules; Testing_Standards; feature_list.json |
+
+| OD-12 | Forecast heatmap uses a shared spatial area grid around all returned routes, rendered as translucent MapLibre polygon fills with stable feature IDs. Road-segment coloring is reserved for ETA-based trip risk. Slider updates do not trigger API requests or change route recommendations. | UI_Design §7–8; Architecture §8; API_Contract §3; OD-11; OD-17 |
+
+## Dependency approval proposal (OD-15)
+
+Python 3.12 and Django 5.2 LTS; Node active LTS compatible with selected Vite version; pin exact supported versions in F001, record them before installing. Existing stack: React, TypeScript, Vite, Tailwind CSS, Django REST Framework, MapLibre GL JS. Additional proposed allowlist: requests, pytest, pytest-django, pytest-cov, responses, Ruff, Vitest, ESLint, Prettier, @testing-library/react, jsdom, Playwright (@playwright/test), @axe-core/playwright. Use Python stdlib and existing dependencies for geometry; if a projection library is necessary, ask before adding it. Transitive dependencies via approved lockfiles are permitted after review. Docker Compose and mypy are optional and not approved by default; no Redis, Celery, external database, UI kit, or extra provider without a new decision. Exact versions are not verified yet.
+
+## Feasibility gates (initial state: pending)
+
+| Gate | Evidence required | Blocks |
+|---|---|---|
+| FT-1 | Key-redacted live TomTom truck requests for representative long-haul pairs: one primary plus up to two alternatives, distinct geometry, positive distance/duration, ETA profile or approved fallback, actual quota/accounting | Live routing/geocoding; release |
+| FT-2 | Key-redacted Open-Meteo examples: units, snowfall depth, timestamp semantics, missing data, multi-coordinate limits and accounting, horizon and 429 handling | Live weather; release |
+| FT-3 | Free Vercel deployment spike: same-origin Django/Vite, cold starts, worst-case latency, payload/bundle limits; approve ANALYSIS_DEADLINE_S | Production deployment |
+| FT-4 | MapLibre/OpenFreeMap style, attribution, area-fill feature-state, WebGL in browser, slider smoothness | Live map integration; release |
+| FT-5 | Dated official terms/pricing evidence: assessment eligibility for each provider/host, no payment method or automatic charges, third-party map display and caching rights, attribution; approve bounded quotas | Any live external service use except owner-controlled feasibility probes; release |
+
+The owner runs or explicitly authorizes narrowly scoped feasibility probes only after reviewing no-cost terms for the service being probed. Never print keys. Record test commands with secrets redacted, sample sizes, observed behavior, provider documentation URLs, date, and evidence paths in this register. A successful mock test does not close a live gate. Do not mark a gate passed without owner review. If a provider fails, record the blocker; no silent substitution. No caching of provider data until terms permit it.
+
+Before live weather use, record positive `WEATHER_MAX_BILLABLE_UNITS_PER_ANALYSIS`, `WEATHER_MAX_HTTP_ATTEMPTS`, `WEATHER_CHUNK_SIZE`, and `ANALYSIS_DEADLINE_S` based on actual accounting and runtime. Live analysis requires FT-1, FT-2, FT-3 and FT-5 passed (FT-3 establishes the deadline even for local live analysis); live basemap requires FT-4 and FT-5 passed. Set mock mode otherwise. Owner alone sets `PROVIDER_MODE=live` and `LIVE_GATES_APPROVED` after recording evidence; application fails closed if required gate IDs or limits are absent. Mock and live mode are explicit; no automatic fallback. Quota guards are best-effort and never a substitute for no-charge plans.
+
+## Approval and change log
+
+- Baseline approval: PENDING (owner/date/commit: not recorded).
+- Provider gate results: none recorded.
+- Runtime versions and live budget values: not yet established.
+- Changes: proposed revision of Architecture and Risk Engine plus companion rules, API contract, feature plan and tests. Existing Functional_Requirements.md, Non_Functional_Requirements.md, Technical_Requirements.md, UI_Design.md, AGENTS.md, CLAUDE.md and PROGRESS.md must be reconciled before baseline approval; they were not supplied for this revision.
+
+For every later change record ID, status (proposed/accepted/rejected/superseded), owner, date, reason, affected files/features/tests, and evidence/commit. Only the owner may accept changes. No agent edits to this file without explicit owner instruction.
+

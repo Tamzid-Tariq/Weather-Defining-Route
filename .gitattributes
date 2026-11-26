@@ -1,0 +1,3 @@
+# Preserve POSIX entry points when this repository is checked out on Windows.
+/Makefile text eol=lf
+/init.sh text eol=lf
