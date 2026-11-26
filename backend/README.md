@@ -160,5 +160,101 @@ files or the Git index, and writes a value-free report to ignored
 `backend/.cache/f002-failure-probes.json`. Run it separately from other checks,
 then run the clean F002 sequence again.
 
-F003 establishes E2E, CI and the complete `make verify` gate. Those targets remain
-unavailable until F003 is approved and implemented.
+F003 established E2E and the complete local `make verify` gate. Hosted CI remains
+separately unverified and requires owner-confirmed no-charge runner eligibility.
+
+### Route-only preview (FR-04–07)
+
+Run `make up`, select Chicago as origin and Detroit as destination (or swap them),
+enter whole cargo pounds, and choose 10, 25 or 50 miles. **Preview routes & ETAs**
+calls the real local Django `POST /api/v1/route-previews` endpoint. Mock mode has
+only these two sample places and three explicitly fictional routes. It never
+invents routes for other pairs or substitutes samples after live-provider failure.
+All results are labelled **No weather assessment**: no route is recommended.
+Analyze routes adds ETA-aligned weather, risk distances and backend recommendation.
+Mock weather is fictional; no external service is contacted by make up.
+The response contract is in `docs/API_Contract.md` §5; the shared synthetic example
+is `contracts/route-preview.json`. Search uses `/api/v1/places` and requires a
+selected result, not free text. Edits mark an existing preview out of date.
+
+Geometry uses the full path with a spherical haversine approximation (mean Earth
+radius 6,371,008.8 m), then scales cumulative positions to provider distance.
+Interpolation and clipping follow great-circle segments, including longitude
+wrapping. One mile is exactly 1609.344 m. A difference exceeding 1% is disclosed.
+The combined route checkpoint count is capped at 1,000 before sampling. ETAs use
+valid cumulative provider times; otherwise the distance-proportional fallback is
+explicitly labelled. ETAs assume continuous driving, without rest stops. Entered
+cargo never supplies gross vehicle weight or guarantees legal payload/clearance.
+
+### TomTom feasibility and live setup
+
+No live gate is passed by offline tests. Official pages reviewed 2026-11-26:
+
+- [Plans and balance](https://docs.tomtom.com/platform/documentation/my-tomtom/plans-balance-and-top-ups): Freemium needs no card and blocks requests after its allowance. Confirm the actual account is Freemium, without purchased credits or top-ups.
+- [Pricing](https://docs.tomtom.com/pricing) and [FAQs](https://docs.tomtom.com/platform/documentation/status-and-support/faqs): confirm the account's actual allowance/eligibility; do not rely on old daily-quota figures.
+- [Calculate Route v1](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route): truck mode, `maxAlternatives=2`, future UTC departure, full polyline, repeated `extendedRouteRepresentation=distance` and `travelTime` options. Actual three-route availability and cumulative profiles require live evidence.
+- [Fuzzy Search](https://docs.tomtom.com/search-api/documentation/search-service/fuzzy-search) and [terms](https://docs.tomtom.com/legal/terms-and-conditions): owner must finish the applicable terms review, third-party-map rights, retention/caching and attribution review. The terms page did not expose its operative text to the text browser; this is unresolved, not approval.
+
+After the owner reviews terms, confirms the no-charge account, configures
+`TOMTOM_API_KEY` privately in the same terminal's server environment, and authorizes
+the bounded probe, run from the repository root in PowerShell:
+
+```powershell
+Push-Location backend
+../.venv/Scripts/python.exe -m apps.routing.probe --confirm-freemium --confirm-terms-reviewed
+Pop-Location
+```
+
+This is a separate, explicit live command: two long-haul truck-route requests and
+one search maximum, no retries. It prints counts/profile-validity only, never keys,
+URLs, geometry or raw provider bodies. It does not retain provider responses or
+record a gate as passed. Owner review must also inspect actual account usage and
+key-redacted responses under the account's permitted retention terms. Do not paste
+keys into chat, source files, screenshots or Git. Missing confirmations or key exit
+with code 2. Automated verification only tests these guards using fake providers.
+
+The application defaults to mock. Only after the owner records FT-1/FT-5 evidence
+may they select `PROVIDER_MODE=live`, supply `LIVE_GATES_APPROVED=FT-1,FT-5` and inject
+the key into a directly started Django server runtime. `make up` and all
+verification commands intentionally force mock mode; they do not activate live
+providers from inherited variables. Missing live configuration fails closed with 503
+`LIVE_NOT_CONFIGURED`. The backend makes fixed-host HTTPS requests with an 8-second
+socket timeout, an 8 MiB response cap, no redirects/retries and sanitized failures.
+Search is limited to 15/min and previews to 3/min per instance. These are best-effort
+guards, not global cost protection. Backend provider-response caching is disabled.
+Full weather analysis and live maps still require their other documented gates.
+
+### Approved local live app (LD-01)
+
+The owner approved bounded loopback live development on 2026-11-26. Server-only
+`backend/.env` is ignored by Git and loaded without interpolation; explicit process
+environment wins. Never place credentials in Vite variables or frontend files.
+`LOCAL_LIVE_APPROVED=1` works only with the exact invocation below and loopback host
+allowlist. It does not authorize WSGI, deployment or release. The configured local
+caps are 30 seconds, 50 locations/chunk, 12 weather attempts and 1,000 conservatively
+reserved weather units per assessment. See DECISIONS.md LD-01 for evidence/scope.
+
+In two terminals, from the repository root:
+
+```powershell
+.venv/Scripts/python.exe backend/manage.py runserver 127.0.0.1:8000 --noreload
+```
+
+```powershell
+backend/.tools/node-v26.13.1-win-x64/node.exe frontend/node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173 --strictPort frontend
+```
+
+Open http://127.0.0.1:5173, select both live search results, departure, whole cargo
+pounds and interval, then **Analyze routes**. The map displays all alternatives on
+OpenFreeMap; route buttons select checkpoints and ETA risk zones. Summary cards
+include six risk-distance buckets, average/maximum risk, coverage, eligibility and
+the backend's recommendation explanation. Missing weather stays explicit and
+excludes recommendations; No Travel routes are never recommended. The full
+49-hour area heatmap/slider and complete route-analyses endpoint remain deferred.
+
+Live provider responses and live place searches are not cached. The development
+server access log records status only, without trip paths/queries. `make up`
+continues to force mock; `make verify` never reads the private .env and all browser
+tests block external traffic. Live smoke checks are separate owner-authorized
+checks, never automated regression dependencies. The lazy MapLibre chunk includes
+its own local worker asset; offline map tests do not download tiles, fonts or styles.

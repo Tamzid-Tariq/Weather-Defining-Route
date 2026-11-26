@@ -4,7 +4,7 @@ export default function App() {
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50 font-sans text-slate-900">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-10">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-10">
           <div className="flex items-center gap-3">
             <span className="flex size-10 items-center justify-center rounded-xl bg-blue-600 text-white">
               <svg
@@ -31,30 +31,27 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-6 py-10 sm:px-10 sm:py-16">
-        <div className="grid w-full gap-12 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-          <div>
-            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col items-stretch px-6 py-8 sm:px-10 sm:py-10">
+        <div className="w-full space-y-8">
+          <div className="max-w-3xl">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">
               A clearer view of the road ahead
             </p>
-            <h1 className="max-w-xl text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
+            <h1 className="max-w-xl text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
               Plan with the forecast in view.
             </h1>
-            <p className="mt-6 max-w-lg text-base leading-7 text-slate-600">
+            <p className="mt-3 max-w-lg text-base leading-7 text-slate-600">
               Weather-aware planning for your next truck journey.
             </p>
           </div>
 
-          <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
+          <section className="min-w-0">
             <TripPlanner />
-            <div className="mt-7 border-t border-slate-100 pt-5 text-xs leading-5 text-slate-500">
-              No live routing or weather services are connected.
-            </div>
           </section>
         </div>
       </main>
 
-      <footer className="mx-auto w-full max-w-6xl px-6 py-6 text-xs text-slate-500 sm:px-10">
+      <footer className="mx-auto w-full max-w-7xl px-6 py-6 text-xs text-slate-500 sm:px-10">
         Weather-aware truck routing · Development preview
       </footer>
     </div>

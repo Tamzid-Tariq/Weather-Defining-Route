@@ -2,49 +2,58 @@
 
 ## Current Phase
 
-Owner-prioritized FR-02/FR-03 UI controls (a scoped early portion of F015) implemented locally and prepared for owner review.
+Owner-approved FR-05, FR-06, FR-07, FR-11, FR-12 and FR-13 batch implemented for local review, with specifically approved FR-08-10 prerequisites and incremental weather assessment. The bounded local live app is running at http://127.0.0.1:5173 (Django 127.0.0.1:8000). Final `make verify` passed 412 tests. Release/hosting gates and owner feature-status review remain pending.
 
 ## Completed
 
-- Original assignment requirements collected.
-- Zero-cost budget constraint established.
-- F001 implementation prepared: Django/DRF health endpoint, React/TypeScript/Vite/Tailwind shell, locked dependencies, and reproducible setup/start tooling. Feature approval/status remains owner-controlled.
-- Owner requested continuation with F002 after F001 delivery.
-- F002 implementation prepared: fail-fast lint/test/build commands, locked lint tooling, redacted source/index/build credential checks, and repeatable negative-case probes.
-- Owner selected F003 and specifically approved Playwright 1.65.1 plus its lockfile update and browser provisioning.
-- F003 local full gate passed: lint, 35 backend tests, 1 frontend test, 14 harness tests, build/credential scan and 8 desktop/mobile browser tests. Hosted CI remains separately unverified.
-- Owner approved bringing the departure/date-time, timezone and cargo-weight controls forward ahead of the original feature sequence.
-- Prioritized UI controls implemented and verified: final full gate passed 109 tests, lint/type checks, build and credential scan. Local development app restarted for owner inspection.
-
-## In Progress
-
-- Owner review of the prioritized departure/date-time and cargo-weight UI controls; prior F003 changes remain available for review.
-- Provider feasibility gates remain pending; no live routing, weather, map or hosting services were used.
-
-## Blocked
-
-- Final routing provider selection pending testing.
-- Live release remains gated on FT-1 through FT-5 and owner approval.
-- Hosted CI has not run. Private GitHub Actions requires owner verification of the account's free allowance and enforced no-charge controls before manual dispatch. Workflow source is not hosted-run evidence.
-- Live map rendering, provider behavior, later functional features and release checks remain pending. Current browser checks cover the preview, prioritized trip fields and local fixtures.
-
-## Active Feature
-
-FR-02/FR-03 UI subset of F015 only, under the owner's explicit priority exception: "Prioritize these UI controls now". The original F015 dependency on F014 remains recorded in the protected feature plan; this exception covers only these fields, their validation/timezone display and associated tests. Backend F004, geocoding, the API client, route submission and the rest of F015 have not been implemented. `feature_list.json` remains unchanged; only the owner records activation/passing status and feature evidence there.
+- Existing foundation, Make targets, reproducible runtime, lint/test/build/credential checks and offline desktop/mobile browser harness retained.
+- Origin/destination selection, departure/timezone, cargo pounds and 10/25/50-mile controls retained and integrated with the real local API.
+- TomTom returns up to three distinct truck alternatives, using provider cumulative-time profiles or an explicitly labelled fallback. Full-path checkpoint sampling includes both endpoints; centered zones partition canonical distance.
+- Open-Meteo normalization honors actual units, requires rain plus showers, aligns wind/precipitation to ETA without clamping, and preserves missing values. Bounded chunking, retry reservations, quota handling and deadlines fail closed.
+- Canonical weather/load rules, six risk-distance buckets, partial averages, eligibility and exact lexicographic ranking implemented server-side. Unknown is never treated as Low; No Travel and incomplete ETA data are excluded from recommendations.
+- The approved preview extension serves assessed results without pretending to implement the complete heatmap response. All route alternatives, ETA weather/risk, six distance buckets, recommendation explanation and provider attribution are visible in the UI.
+- Lazy MapLibre map renders all routes, selected ETA-risk zones, dashed Unknown zones and labelled O/D endpoint markers. Route buttons and lines select alternatives; bounds refit when the viewport changes. Mock rendering uses only local resources.
+- Owner-approved MapLibre 6.19.0 installation adds 25 locked package entries and changes zero pre-existing package versions. No other dependency was added.
+- The private provider key and generated local Django signing key reside only in ignored backend/.env. Existing recursive ignore rules already cover it; Git does not track it. Test settings skip opening the private file. Server access logs omit trip paths/queries; unexpected diagnostics contain only exception type/function names.
+- DECISIONS.md LD-01 records the explicit owner-approved local exception. Production/WSGI cannot use this exception; normal gates remain required. Live response caching remains disabled.
 
 ## Verification Status
 
-The prioritized UI session baseline and final full `make verify` passed. Final verification ran 109 tests (35 backend, 44 frontend, 14 harness and 16 browser), lint/type checks, Django checks, build and credential scan. Hosted CI remains unverified. Local app at `http://127.0.0.1:5173` is running in mock development mode for owner review.
+Session baseline: `make verify` passed 280 tests before this batch (190 backend, 58 frontend, 14 harness, 18 browser). Final command from the repository root:
 
-## Next Steps
+```powershell
+C:/msys64/usr/bin/make.exe verify PYTHON=.venv/Scripts/python.exe
+```
 
-1. Owner inspects the prioritized UI controls at the local app and reviews the accumulated F003 changes/evidence; owner reconciles feature/approval records. No passing feature status was set by the agent.
-2. Review the manual CI workflow and confirm enforced zero-overage account controls before any hosted run. A skipped job is not verification evidence.
-3. Preserve the existing live-provider feasibility gates and $0 budget.
-4. Later functional features and separately authorized feasibility gates follow `feature_list.json` dependencies, WIP=1.
-5. Commits, pushes, publishing and provider activation remain owner-authorized actions.
+Exit 0: Ruff lint/format, ESLint, Prettier, application/E2E TypeScript checks, **313 backend + 65 frontend + 14 harness + 20 browser tests = 412**, Django checks, production build and credential/sentinel scan of 148 source/index and 6 built files. Existing tests and external-network guards were not weakened. Both browser viewports rendered three actual WebGL route features and two endpoint markers, selected Route B, displayed ETA weather/risk and had no horizontal page overflow or browser runtime errors. All regression tests use explicit synthetic providers with external traffic blocked.
+
+Build: initial JS 80.22 kB gzip; lazy MapLibre chunk 294.22 kB gzip plus its local worker (550.75 kB uncompressed). Vite's large lazy-chunk warning remains visible. No hosted performance or full accessibility claim is made. A separate requested branch-coverage measurement could not run because pytest-cov is absent from the approved installed lock; no coverage percentage is claimed and no dependency was added for it.
+
+Live evidence is separate from regression tests. Two bounded TomTom route probes each returned three distinct positive-metric routes with usable time profiles; Open-Meteo's two-location probe returned 50 UTC hourly slots/location with verified unit metadata. Two subsequent complete live browser smoke checks succeeded. The latest, 2026-11-26T08:26:22Z, assessed Chicago to Detroit, 35,000 lb, 50-mile spacing in **6,140 ms**: three routes, checkpoint counts 7/8/8, provider-profile ETAs, 100% known-risk coverage for each, no warnings and a duration-based recommendation. Browser requests used only loopback and tiles.openfreemap.org; no provider key or direct TomTom/Open-Meteo browser request. Three routes and two endpoint markers rendered, selection worked, attribution was visible, and desktop/mobile page overflow/runtime-error checks passed.
+
+Ignored local evidence: backend/.cache/local-live-smoke.json, local-live-desktop.png and local-live-mobile.png. Regression screenshots: frontend/test-results/artifacts/weather-assessment-assesse-c53bf-ders-every-route-with-WebGL-{desktop,mobile}/assessment-map.png. These are local review artifacts, not committed provider-response fixtures.
+
+## Limitations and remaining blockers
+
+- One initial integrated live attempt returned a sanitized 500. Its original exception was not retained. After adding safe type/function diagnostics and restarting, two complete live checks succeeded; the original cause remains unconfirmed. This is an explicit local-review limitation, not a claim that every live request succeeds.
+- Full FT-1 through FT-5 release evidence, operative TomTom terms/account usage review, production budgets/hosting and hosted CI remain pending. The owner-approved LD-01 loopback exception does not pass those gates or authorize deployment.
+- The full route-analyses endpoint, separate spatial area heatmap and 0-48-hour slider remain deferred as explicitly approved. The current map's ETA-risk road zones are not a forecast area heatmap. Full mobile bottom-sheet and checkpoint-popup interaction remain later UI work; this batch uses an accessible responsive form/results flow.
+- Per-instance throttles are best effort and do not replace the confirmed no-charge provider plans. Live caches remain off pending final terms review.
+- Coverage reporting, production latency/bundle acceptance and comprehensive accessibility/release checks remain pending; no fabricated coverage or hosted result.
+
+## Review and next steps
+
+Owner reviews this batch at http://127.0.0.1:5173: select both live place results, departure, cargo pounds and interval, then Analyze routes. Review every alternative, map selection, checkpoint ETAs/weather, risk-distance summaries and recommendation explanation. The owner alone reconciles feature states/evidence. No protected feature status was changed, no next feature started, and no commit, push or deployment performed in this batch.
 
 ## Session History
+
+### 2026-11-26 - FR-05-07 and FR-11-13 local live batch
+
+Authorization: owner requested these six requirements, supplied a key for ignored backend/.env, approved MapLibre 6.19.0 and its lockfile change, approved FR-08-10 prerequisites and the incremental assessed-preview contract, confirmed no-charge/non-commercial eligibility and bounded probes, and explicitly approved enabling the loopback live app with 30-second / 50-location / 12-attempt / 1,000-reserved-unit limits. WIP remained within the sequential approved batch; no owner-only feature transitions were made.
+
+Changed areas: backend/apps/{analysis,api,geo,geocoding,risk,routing,weather}, backend/config/{environment,local_live,logging,settings,urls}, associated backend unit/integration tests; frontend planner/client/domain, map and result components/tests, app layout, two offline E2E cases and the approved package manifests; shared synthetic contracts/route-preview.json and route-assessment.json; approved docs/API_Contract.md extension and DECISIONS.md LD-01, backend/README.md and this progress record. Earlier FR-04-07 changes remain uncommitted in this same workspace. No credentials were staged.
+
+Verification corrections: exact decimal conversion fixed snowfall boundary roundoff discovered by tests; MapLibre 6 uses namespace imports and an explicit local worker asset, fixing real browser worker errors; the synthetic fixture is read through the client boundary parser. A new test's text locator was corrected to include the displayed No data symbol. Existing tests were not changed. Final full gate and bounded live evidence are recorded above. Final Git diff and new-file whitespace/encoding review completed; no temporary debugging code remains in application source. Safe sanitized diagnostics are intentional and covered by existing privacy assertions. Owner review is the next action.
 
 ### 2026-11-26 — F001 implementation and bootstrap verification
 
@@ -233,3 +242,43 @@ Final completion evidence:
 | Local app restart | `make up` started Django and Vite in explicit mock mode. App and updated form module returned HTTP 200; served module contains both new field labels; proxied `/api/v1/health` returned exactly the expected healthy status. App remains running at `http://127.0.0.1:5173` for review. |
 
 This completes only the approved FR-02/FR-03 UI subset. Backend validation and the remainder of the trip planner/route analysis still require implementation and owner selection. No complete-app, live-provider, hosted-CI or feature-passing claim is made. Changes are local and uncommitted. Stop for owner review before expanding the feature scope.
+
+
+### 2026-11-26 ? Owner-approved FR-04?07 batch and planner prerequisites
+
+Authorization: owner requested the next four FRs together and discrepancy questions. The announced scope was FR-04 through FR-07. In response to documented dependency/live-gate conflicts, owner selected ?Include provider feasibility and origin/destination prerequisites in this batch? and ?Approve the separate route preview endpoint and UI?. Owner then said ?I will configure a Freemium key privately?. This authorizes implementation and feasibility preparation; it does not record live gate passage, account verification, commits or publishing.
+
+Session start: read Agents.md, progress/decisions/feature plan and relevant architecture, rules, functional/nonfunctional, technology, API, UI, risk geometry and testing documents. Git was clean at f33442f on main, matching origin/main. Stopped only the identified workspace Vite process so the paired dev servers released the E2E ports. Full baseline make verify returned 0 with 109 tests. No earlier tests or verification scripts were modified.
+
+Implementation and review paths:
+
+- FR-04/F004: backend/apps/api/trip.py validates exact JSON integer types, origin/destination objects and distinct finite coordinates, labels, unknown fields, timezone-explicit departure and the injected 48-hour window. Defaults interval to 25; accepts only 10/25/50. Frontend adds accessible full-size radio segments with default 25 and the specified helper text. Existing date/time, DST ambiguity and pounds behavior remains covered by unchanged tests.
+- FR-06/F007: backend/apps/geo/geometry.py indexes full haversine geometry, removes adjacent duplicate vertices, always reconciles to provider distance, warns above 1%, interpolates great-circle segments including longitude wrapping, samples exact intervals and one destination, clips centered zones and rejects degenerate/nonfinite geometry. The preview orchestrator preflights the combined 1,000-checkpoint cap before sampling. Units and Earth-radius approximation are documented in backend/README.md.
+- FR-07/F008: backend/apps/geo/eta.py validates cumulative distance/time progress, interpolates nonuniform travel times, normalizes aware departure to UTC and preserves exact provider-duration arrival. Missing/invalid progress explicitly falls back with ETA_APPROXIMATED. Tests include UTC rollover, DST, decreasing/duplicate offsets, invalid values and oversized integers.
+- FR-05/F011: backend/apps/routing/tomtom.py defines typed immutable route/profile boundaries, primary plus up to two alternatives, geometry deduplication without index renumbering, strict provider normalization, duration handling and exact cache identity. No cargo-to-gross-weight substitution or backend response caching. The stdlib HTTP transport uses a fixed HTTPS host, no redirects/retries, bounded body/socket timeout and sanitized timeout/quota/error classes; Retry-After is propagated when available as integer seconds.
+- Origin/destination prerequisite/F010 and partial F015: backend/apps/geocoding/tomtom.py normalizes search results; /api/v1/places validates query/limit and labels mode via X-Provider-Mode. Frontend LocationSearch provides 300 ms debounce, minimum 3 characters, cancellation and stale-response rejection, session cache, keyboard combobox/listbox selection, errors and swapping. Free text alone cannot enable preview.
+- Approved incremental interface: backend/apps/analysis/{providers,preview}.py, backend/apps/api/preview.py and backend/config/urls.py implement POST /api/v1/route-previews, explicit provider mode, fail-closed live gates, safe errors/request IDs, JSON-only input and best-effort search/preview throttles. The response contains geometry, checkpoints, zones and ETAs, with no weather, risk, ranking or recommendation. docs/API_Contract.md ?5 records the owner-approved addition while preserving the full analysis contract.
+- UI: frontend/src/api/preview.ts validates response boundaries; TripPlanner keeps form/request/result state in its reducer and sends only explicit preview requests. RoutePreviewResults shows A/B/C alternatives, arrival and checkpoint tables with timezone/offset, approximation disclosures, mock/live source and ?No weather assessment?. Edits retain prior results marked out of date; quota failures preserve them and offer explicit retry. App/default-mode text remains honest about mock operation.
+- Mock examples: only Chicago/Detroit selected-coordinate pairs, in either direction, have three fictional hand-authored paths. Other pairs return no routes. contracts/route-preview.json is a shared synthetic backend/frontend fixture. No provider content is fabricated as live data or silently substituted after failure.
+- Feasibility: backend/apps/routing/probe.py is a separate owner-run maximum-three-call probe (two representative truck routes, one search), with required Freemium and terms confirmations plus private environment key. It prints only aggregate metadata, never URLs, raw payloads or keys; automated tests cover its fail-closed guards. backend/README.md documents commands, setup boundaries, cost limits and pending evidence. make up and all verification commands still force mock mode.
+
+Verification and corrections:
+
+- Targeted initial checks passed: trip validation 46, geometry 20, ETA 26, routing 16, geocoding/preview 20 after separating rate-limit state between independent invalid-request assertions. Later additions cover strict labels/offset overflow, transport safety, shared fixture equality, sanitized unexpected failures, gate guards and quota Retry-After.
+- A forward class annotation initially failed geometry collection; added postponed annotations and reran successfully. Ruff/Prettier findings on new files were corrected. No old test expectations were changed.
+- First expanded browser run: 16 original cases passed, 2 new cases failed because the visually hidden radio had a one-pixel click target. Fixed the implementation so the radio covers the entire visible segment. The next full run passed lint, backend/frontend/harness tests, build and credential scan; both new browser cases reached the real local backend but hit exact IEEE floating conversion comparison (149.99999999999997 vs 150). Updated only the new distance assertion to the approved absolute 1e-6-mile geometry tolerance in Testing_Standards.md; endpoint/time/spacing assertions remain.
+- New frontend tests also verify the shared response fixture, malformed payload rejection, selected coordinates and interval submission, keyboard search, 299/300 ms debounce boundary, aborted/out-of-order search responses, linked field errors, alternative selection, stale edits without requests and preservation of results after quota failure. Prior tests remain unchanged.
+- Final full regression: `C:/msys64/usr/bin/make.exe verify` returned 0 with 280 passing tests (190 backend in 6.79s; 58 frontend in 6.39s; 14 harness in 0.76s; 18 desktop/mobile browser cases in 31.0s), Ruff check/format, ESLint, Prettier, application/E2E TypeScript checks, Django system checks, build and credential/sentinel scan (114 source/index files and 3 build files). Production application JS was 76.34 kB gzip; no general performance or map-rendering claim follows from that size.
+- Inspected desktop/mobile route-preview PNGs and initial-layout captures under ignored `frontend/test-results/artifacts/`. Fields, source/no-weather disclosure, alternatives, stale-state notice and checkpoint table are readable without horizontal overflow. The table intentionally scrolls internally. Corrected the expanded desktop card's alignment so the initial title stays at the top; repeated full verification passed. No map functionality or full WCAG/axe audit is claimed.
+- Final shared-fixture comparison permits only 1e-9 numeric roundoff across platform math libraries while preserving exact keys, array lengths, IDs, timestamps and other values. This is below the approved geometry tolerance. After this new-test-only adjustment, `python -m pytest backend/tests/integration/test_preview.py -q` returned 0 (14 passed), `make lint` returned 0 and `git diff --check` returned 0. No previous test was edited.
+- Restarted `make up` in mock mode for owner review; startup reports the app at 127.0.0.1:5173 and health at 127.0.0.1:8000/api/v1/health. Select Chicago and Detroit, enter pounds, choose an interval and press Preview routes & ETAs. Live FR-05 remains pending the explicit provider gates and actual live evidence.
+
+Provider evidence, checked 2026-11-26 (public documentation only):
+
+- https://docs.tomtom.com/platform/documentation/my-tomtom/plans-balance-and-top-ups states Freemium requires no card and blocks after the API allowance; pay-as-you-grow/prepaid/top-ups are separate. Actual account state is not verified.
+- https://docs.tomtom.com/pricing and https://docs.tomtom.com/platform/documentation/status-and-support/faqs provide current allowances and 429 behavior. No legacy daily-quota assumption was coded. Owner must confirm eligible account/no-charge settings and inspect actual probe usage.
+- https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route documents maxAlternatives=2 plus primary, truck travel mode, future departure, full polyline and cumulative progress through repeated extendedRouteRepresentation=distance/travelTime parameters. https://docs.tomtom.com/search-api/documentation/search-service/fuzzy-search documents the normalized search fields.
+- https://docs.tomtom.com/legal/terms-and-conditions did not expose operative terms to the text browser. Current third-party-map rights, permitted caching/retention and attribution still require completed review. No FT-5 pass is claimed from pricing/FAQ alone. Backend caching is disabled; all retained route examples are synthetic.
+- No key is present in the inherited server environment at the latest check. No live probe or paid service was invoked. FT-1 and FT-5 remain pending, as do FT-2/FT-3/FT-4 and full-analysis live budgets. The owner alone records approvals in DECISIONS.md and enables live mode.
+
+Handoff: no dependency/lockfile, feature status, DECISIONS.md, CI, verification harness, prior tests, commit or remote history changes. Work remains local for one batch review; no next FR work has begun.

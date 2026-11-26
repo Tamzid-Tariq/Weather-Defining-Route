@@ -2,6 +2,10 @@
 
 import os
 
+from config.environment import load_environment
+
+load_environment()
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 ALLOWED_HOSTS = [
@@ -36,3 +40,19 @@ REST_FRAMEWORK = {
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"safe_server": {"()": "config.logging.SafeServerLog"}},
+    "handlers": {
+        "safe_console": {"class": "logging.StreamHandler", "filters": ["safe_server"]}
+    },
+    "loggers": {
+        "django.server": {
+            "handlers": ["safe_console"],
+            "level": "INFO",
+            "propagate": False,
+        }
+    },
+}

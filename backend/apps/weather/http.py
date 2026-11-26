@@ -1,0 +1,68 @@
+"""Fixed free endpoint, verified TLS, bounded response, timeout and total deadline."""
+
+import http.client
+import json
+import time
+from urllib.parse import urlencode
+
+from apps.routing.tomtom import (
+    ProviderBadResponse,
+    ProviderQuotaExhausted,
+    ProviderTimeout,
+    ProviderUnavailable,
+)
+
+
+class WeatherHTTP:
+    def get(self, params: tuple[tuple[str, str], ...], deadline: float) -> object:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ProviderTimeout()
+        connection = http.client.HTTPSConnection(
+            "api.open-meteo.com", timeout=min(8, remaining)
+        )
+        try:
+            connection.request(
+                "GET",
+                "/v1/forecast?" + urlencode(params),
+                headers={"Accept": "application/json"},
+            )
+            network_socket = connection.sock
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ProviderTimeout()
+            if network_socket is not None:
+                network_socket.settimeout(min(8, remaining))
+            reply = connection.getresponse()
+            if reply.status == 429:
+                raise ProviderQuotaExhausted()
+            if reply.status >= 500:
+                raise ProviderUnavailable()
+            if reply.status != 200:
+                raise ProviderBadResponse("Forecast request was rejected.")
+            chunks = []
+            size = 0
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ProviderTimeout()
+                if network_socket is not None:
+                    network_socket.settimeout(min(8, remaining))
+                block = reply.read1(min(65536, 8 * 1024 * 1024 + 1 - size))
+                if not block:
+                    break
+                chunks.append(block)
+                size += len(block)
+                if size > 8 * 1024 * 1024:
+                    raise ProviderBadResponse(
+                        "Forecast response exceeds the size limit."
+                    )
+            return json.loads(b"".join(chunks))
+        except TimeoutError:
+            raise ProviderTimeout() from None
+        except (OSError, http.client.HTTPException):
+            raise ProviderUnavailable() from None
+        except (ValueError, UnicodeError, RecursionError):
+            raise ProviderBadResponse("Invalid forecast JSON.") from None
+        finally:
+            connection.close()

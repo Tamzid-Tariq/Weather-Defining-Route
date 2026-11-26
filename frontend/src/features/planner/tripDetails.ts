@@ -6,6 +6,7 @@ export interface TripDetailsValues {
   departure: string;
   utcOffset: string;
   cargoWeight: string;
+  checkpointInterval: string;
 }
 
 export interface DepartureChoice {

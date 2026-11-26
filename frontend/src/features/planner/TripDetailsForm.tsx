@@ -1,9 +1,13 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { DepartureChoice, TripDetailsValues } from './tripDetails';
 
 export type TripField = keyof TripDetailsValues;
 
 interface Props {
+  locations?: ReactNode;
+  previewAction?: ReactNode;
+  assessmentAction?: ReactNode;
+  assessed?: boolean;
   values: TripDetailsValues;
   timeZone: string;
   choices: DepartureChoice[];
@@ -18,6 +22,10 @@ const inputClass =
   'mt-2 min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 shadow-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 aria-invalid:border-red-600 aria-invalid:focus:ring-red-100';
 
 export default function TripDetailsForm({
+  locations,
+  previewAction,
+  assessmentAction,
+  assessed = false,
   values,
   timeZone,
   choices,
@@ -49,10 +57,11 @@ export default function TripDetailsForm({
         Trip details
       </h2>
       <p className="mt-2 text-sm leading-6 text-slate-600">
-        Start with your departure and cargo weight.
+        Choose your departure, cargo weight and checkpoint spacing.
       </p>
 
       <div className="mt-6 space-y-5">
+        {locations}
         <div className="min-w-0">
           <label htmlFor={departureId} className="text-sm font-medium text-slate-800">
             Departure date and time
@@ -154,19 +163,54 @@ export default function TripDetailsForm({
             </p>
           )}
         </div>
+        <fieldset aria-describedby={`${id}-interval-help`}>
+          <legend className="text-sm font-medium text-slate-800">
+            Checkpoint interval
+          </legend>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {[10, 25, 50].map((interval) => (
+              <label key={interval} className="relative cursor-pointer">
+                <input
+                  type="radio"
+                  name="checkpoint_interval_miles"
+                  value={interval}
+                  checked={values.checkpointInterval === String(interval)}
+                  onChange={(event) =>
+                    onChange('checkpointInterval', event.target.value)
+                  }
+                  className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                />
+                <span className="flex min-h-12 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-800 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-2">
+                  {interval} mi
+                </span>
+              </label>
+            ))}
+          </div>
+          <p
+            id={`${id}-interval-help`}
+            className="mt-2 text-xs leading-5 text-slate-600"
+          >
+            Smaller intervals give finer detail but take longer
+          </p>
+        </fieldset>
       </div>
 
-      <button
-        type="submit"
-        disabled
-        aria-describedby={`${id}-analysis-note`}
-        className="mt-6 min-h-12 w-full cursor-not-allowed rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-500"
-      >
-        Analyze routes
-      </button>
+      {assessmentAction ?? (
+        <button
+          type="submit"
+          disabled
+          aria-describedby={`${id}-analysis-note`}
+          className="mt-6 min-h-12 w-full cursor-not-allowed rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-500"
+        >
+          Analyze routes
+        </button>
+      )}
       <p id={`${id}-analysis-note`} className="mt-3 text-xs leading-5 text-slate-600">
-        Route planning is not available in this preview. No trip has been analyzed.
+        {assessed
+          ? 'Weather assessed at checkpoint arrival times. Results are decision support, not a travel guarantee.'
+          : 'No trip has been analyzed. Use Analyze routes for ETA weather, or preview routes and ETAs only.'}
       </p>
+      {previewAction}
     </form>
   );
 }

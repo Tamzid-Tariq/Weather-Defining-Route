@@ -1,0 +1,1362 @@
+{
+  "provider_mode": "mock",
+  "assessment": "performed",
+  "routes": [
+    {
+      "id": "route-0",
+      "provider_index": 0,
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.6298,
+            41.8781
+          ],
+          [
+            -86.7,
+            41.5
+          ],
+          [
+            -85.2,
+            41.7
+          ],
+          [
+            -84.1,
+            42.1
+          ],
+          [
+            -83.0458,
+            42.3314
+          ]
+        ]
+      },
+      "distance_miles": 252.57264752292411,
+      "duration_seconds": 18000,
+      "arrival_time": "2026-11-26T17:00:00Z",
+      "eta_method": "provider_profile",
+      "checkpoints": [
+        {
+          "index": 0,
+          "coordinates": [
+            -87.6298,
+            41.8781
+          ],
+          "distance_miles": 0.0,
+          "eta": "2026-11-26T12:00:00Z",
+          "weather": {
+            "wind_mph": 38,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T12:00:00Z",
+            "rain": "2026-11-26T13:00:00Z",
+            "snow": "2026-11-26T13:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "high",
+            "score": 2,
+            "data_status": "ok",
+            "min_level": "high",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 1,
+          "coordinates": [
+            -86.77831339398038,
+            41.53230742671323
+          ],
+          "distance_miles": 50.0,
+          "eta": "2026-11-26T12:47:30.664975Z",
+          "weather": {
+            "wind_mph": 18,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T13:00:00Z",
+            "rain": "2026-11-26T13:00:00Z",
+            "snow": "2026-11-26T13:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "low",
+            "score": 0,
+            "data_status": "ok",
+            "min_level": "low",
+            "drivers": [
+              "wind",
+              "rain",
+              "snow"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 2,
+          "coordinates": [
+            -85.83656660387825,
+            41.61765658976185
+          ],
+          "distance_miles": 100.0,
+          "eta": "2026-11-26T13:35:01.329951Z",
+          "weather": {
+            "wind_mph": 28,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T14:00:00Z",
+            "rain": "2026-11-26T14:00:00Z",
+            "snow": "2026-11-26T14:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "moderate",
+            "score": 1,
+            "data_status": "ok",
+            "min_level": "moderate",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 3,
+          "coordinates": [
+            -84.9104186041907,
+            41.806808636552695
+          ],
+          "distance_miles": 149.99999999999997,
+          "eta": "2026-11-26T14:33:47.992389Z",
+          "weather": {
+            "wind_mph": 48,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T15:00:00Z",
+            "rain": "2026-11-26T15:00:00Z",
+            "snow": "2026-11-26T15:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "severe",
+            "score": 3,
+            "data_status": "ok",
+            "min_level": "severe",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 4,
+          "coordinates": [
+            -84.03106560803002,
+            42.115478721008095
+          ],
+          "distance_miles": 200.0,
+          "eta": "2026-11-26T15:45:03.989852Z",
+          "weather": {
+            "wind_mph": 12,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T16:00:00Z",
+            "rain": "2026-11-26T16:00:00Z",
+            "snow": "2026-11-26T16:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "low",
+            "score": 0,
+            "data_status": "ok",
+            "min_level": "low",
+            "drivers": [
+              "wind",
+              "rain",
+              "snow"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 5,
+          "coordinates": [
+            -83.09417030337428,
+            42.3210305036614
+          ],
+          "distance_miles": 250.0,
+          "eta": "2026-11-26T16:56:19.987314Z",
+          "weather": {
+            "wind_mph": 38,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T17:00:00Z",
+            "rain": "2026-11-26T17:00:00Z",
+            "snow": "2026-11-26T17:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "high",
+            "score": 2,
+            "data_status": "ok",
+            "min_level": "high",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 6,
+          "coordinates": [
+            -83.0458,
+            42.3314
+          ],
+          "distance_miles": 252.57264752292411,
+          "eta": "2026-11-26T17:00:00Z",
+          "weather": {
+            "wind_mph": 48,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T17:00:00Z",
+            "rain": "2026-11-26T18:00:00Z",
+            "snow": "2026-11-26T18:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "severe",
+            "score": 3,
+            "data_status": "ok",
+            "min_level": "severe",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        }
+      ],
+      "zones": [
+        {
+          "checkpoint_index": 0,
+          "start_miles": 0.0,
+          "end_miles": 25.0,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -87.6298,
+                41.8781
+              ],
+              [
+                -87.20291181309885,
+                41.70598937570353
+              ]
+            ]
+          },
+          "risk_level": "high"
+        },
+        {
+          "checkpoint_index": 1,
+          "start_miles": 25.0,
+          "end_miles": 74.99999999999999,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -87.20291181309885,
+                41.70598937570353
+              ],
+              [
+                -86.7,
+                41.5
+              ],
+              [
+                -86.31268489229878,
+                41.55362979021385
+              ]
+            ]
+          },
+          "risk_level": "low"
+        },
+        {
+          "checkpoint_index": 2,
+          "start_miles": 74.99999999999999,
+          "end_miles": 125.0,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -86.31268489229878,
+                41.55362979021385
+              ],
+              [
+                -85.3595166038224,
+                41.67971506681426
+              ]
+            ]
+          },
+          "risk_level": "moderate"
+        },
+        {
+          "checkpoint_index": 3,
+          "start_miles": 125.0,
+          "end_miles": 174.99999999999997,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -85.3595166038224,
+                41.67971506681426
+              ],
+              [
+                -85.2,
+                41.7
+              ],
+              [
+                -84.47383078543888,
+                41.96579944240201
+              ]
+            ]
+          },
+          "risk_level": "severe"
+        },
+        {
+          "checkpoint_index": 4,
+          "start_miles": 174.99999999999997,
+          "end_miles": 225.0,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -84.47383078543888,
+                41.96579944240201
+              ],
+              [
+                -84.1,
+                42.1
+              ],
+              [
+                -83.56338039079026,
+                42.219207613147084
+              ]
+            ]
+          },
+          "risk_level": "low"
+        },
+        {
+          "checkpoint_index": 5,
+          "start_miles": 225.0,
+          "end_miles": 251.28632376146206,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -83.56338039079026,
+                42.219207613147084
+              ],
+              [
+                -83.06998714493372,
+                42.3262177929245
+              ]
+            ]
+          },
+          "risk_level": "high"
+        },
+        {
+          "checkpoint_index": 6,
+          "start_miles": 251.28632376146206,
+          "end_miles": 252.57264752292411,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -83.06998714493372,
+                42.3262177929245
+              ],
+              [
+                -83.0458,
+                42.3314
+              ]
+            ]
+          },
+          "risk_level": "severe"
+        }
+      ],
+      "warnings": [],
+      "summary": {
+        "risk_miles": {
+          "low": 100.0,
+          "moderate": 49.99999999999999,
+          "high": 51.286323761462064,
+          "severe": 51.286323761462064,
+          "no_travel": 0.0,
+          "unknown": 0.0
+        },
+        "average_risk_score": 1.2132415042270077,
+        "max_risk_level": "severe",
+        "data_coverage_ratio": 1.0
+      },
+      "ineligibility_reasons": [],
+      "eligible": true,
+      "rank": 3
+    },
+    {
+      "id": "route-1",
+      "provider_index": 1,
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.6298,
+            41.8781
+          ],
+          [
+            -86.8,
+            42.5
+          ],
+          [
+            -85.0,
+            42.7
+          ],
+          [
+            -83.8,
+            42.5
+          ],
+          [
+            -83.0458,
+            42.3314
+          ]
+        ]
+      },
+      "distance_miles": 255.776532887018,
+      "duration_seconds": 19200,
+      "arrival_time": "2026-11-26T17:20:00Z",
+      "eta_method": "provider_profile",
+      "checkpoints": [
+        {
+          "index": 0,
+          "coordinates": [
+            -87.6298,
+            41.8781
+          ],
+          "distance_miles": 0.0,
+          "eta": "2026-11-26T12:00:00Z",
+          "weather": {
+            "wind_mph": 38,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T12:00:00Z",
+            "rain": "2026-11-26T13:00:00Z",
+            "snow": "2026-11-26T13:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "high",
+            "score": 2,
+            "data_status": "ok",
+            "min_level": "high",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 1,
+          "coordinates": [
+            -86.94430330390529,
+            42.39315589467212
+          ],
+          "distance_miles": 50.0,
+          "eta": "2026-11-26T12:50:02.621043Z",
+          "weather": {
+            "wind_mph": 12,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T13:00:00Z",
+            "rain": "2026-11-26T13:00:00Z",
+            "snow": "2026-11-26T13:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "low",
+            "score": 0,
+            "data_status": "ok",
+            "min_level": "low",
+            "drivers": [
+              "wind",
+              "rain",
+              "snow"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 2,
+          "coordinates": [
+            -86.03194354559592,
+            42.58894406773101
+          ],
+          "distance_miles": 100.0,
+          "eta": "2026-11-26T13:40:05.242086Z",
+          "weather": {
+            "wind_mph": 38,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T14:00:00Z",
+            "rain": "2026-11-26T14:00:00Z",
+            "snow": "2026-11-26T14:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "high",
+            "score": 2,
+            "data_status": "ok",
+            "min_level": "high",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 3,
+          "coordinates": [
+            -85.05859409028047,
+            42.69395258727024
+          ],
+          "distance_miles": 149.99999999999997,
+          "eta": "2026-11-26T14:41:11.794694Z",
+          "weather": {
+            "wind_mph": 18,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T15:00:00Z",
+            "rain": "2026-11-26T15:00:00Z",
+            "snow": "2026-11-26T15:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "low",
+            "score": 0,
+            "data_status": "ok",
+            "min_level": "low",
+            "drivers": [
+              "wind",
+              "rain",
+              "snow"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 4,
+          "coordinates": [
+            -84.0980556674283,
+            42.55096595770836
+          ],
+          "distance_miles": 200.0,
+          "eta": "2026-11-26T15:56:15.726259Z",
+          "weather": {
+            "wind_mph": 28,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T16:00:00Z",
+            "rain": "2026-11-26T16:00:00Z",
+            "snow": "2026-11-26T16:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "moderate",
+            "score": 1,
+            "data_status": "ok",
+            "min_level": "moderate",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 5,
+          "coordinates": [
+            -83.15393456331766,
+            42.35593294630031
+          ],
+          "distance_miles": 250.0,
+          "eta": "2026-11-26T17:11:19.657824Z",
+          "weather": {
+            "wind_mph": 48,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T17:00:00Z",
+            "rain": "2026-11-26T18:00:00Z",
+            "snow": "2026-11-26T18:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "severe",
+            "score": 3,
+            "data_status": "ok",
+            "min_level": "severe",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 6,
+          "coordinates": [
+            -83.0458,
+            42.3314
+          ],
+          "distance_miles": 255.776532887018,
+          "eta": "2026-11-26T17:20:00Z",
+          "weather": {
+            "wind_mph": 48,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T17:00:00Z",
+            "rain": "2026-11-26T18:00:00Z",
+            "snow": "2026-11-26T18:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "severe",
+            "score": 3,
+            "data_status": "ok",
+            "min_level": "severe",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        }
+      ],
+      "zones": [
+        {
+          "checkpoint_index": 0,
+          "start_miles": 0.0,
+          "end_miles": 25.0,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -87.6298,
+                41.8781
+              ],
+              [
+                -87.28844541693616,
+                42.13613796996594
+              ]
+            ]
+          },
+          "risk_level": "high"
+        },
+        {
+          "checkpoint_index": 1,
+          "start_miles": 25.0,
+          "end_miles": 74.99999999999999,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -87.28844541693616,
+                42.13613796996594
+              ],
+              [
+                -86.8,
+                42.5
+              ],
+              [
+                -86.51735706359324,
+                42.53335727144758
+              ]
+            ]
+          },
+          "risk_level": "low"
+        },
+        {
+          "checkpoint_index": 2,
+          "start_miles": 74.99999999999999,
+          "end_miles": 125.0,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -86.51735706359324,
+                42.53335727144758
+              ],
+              [
+                -85.54567951896118,
+                42.64247830329746
+              ]
+            ]
+          },
+          "risk_level": "high"
+        },
+        {
+          "checkpoint_index": 3,
+          "start_miles": 125.0,
+          "end_miles": 174.99999999999997,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -85.54567951896118,
+                42.64247830329746
+              ],
+              [
+                -85.0,
+                42.7
+              ],
+              [
+                -84.57732301622933,
+                42.6311280081859
+              ]
+            ]
+          },
+          "risk_level": "low"
+        },
+        {
+          "checkpoint_index": 4,
+          "start_miles": 174.99999999999997,
+          "end_miles": 225.0,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -84.57732301622933,
+                42.6311280081859
+              ],
+              [
+                -83.8,
+                42.5
+              ],
+              [
+                -83.62289432215272,
+                42.46093351858147
+              ]
+            ]
+          },
+          "risk_level": "moderate"
+        },
+        {
+          "checkpoint_index": 5,
+          "start_miles": 225.0,
+          "end_miles": 252.88826644350897,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -83.62289432215272,
+                42.46093351858147
+              ],
+              [
+                -83.09985673282128,
+                42.34367917353454
+              ]
+            ]
+          },
+          "risk_level": "severe"
+        },
+        {
+          "checkpoint_index": 6,
+          "start_miles": 252.88826644350897,
+          "end_miles": 255.776532887018,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -83.09985673282128,
+                42.34367917353454
+              ],
+              [
+                -83.0458,
+                42.3314
+              ]
+            ]
+          },
+          "risk_level": "severe"
+        }
+      ],
+      "warnings": [],
+      "summary": {
+        "risk_miles": {
+          "low": 100.0,
+          "moderate": 50.00000000000001,
+          "high": 75.0,
+          "severe": 30.776532887018003,
+          "no_travel": 0.0,
+          "unknown": 0.0
+        },
+        "average_risk_score": 1.142910162091306,
+        "max_risk_level": "severe",
+        "data_coverage_ratio": 1.0
+      },
+      "ineligibility_reasons": [],
+      "eligible": true,
+      "rank": 1
+    },
+    {
+      "id": "route-2",
+      "provider_index": 2,
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.6298,
+            41.8781
+          ],
+          [
+            -86.2,
+            41.3
+          ],
+          [
+            -84.8,
+            41.6
+          ],
+          [
+            -83.7,
+            41.9
+          ],
+          [
+            -83.0458,
+            42.3314
+          ]
+        ]
+      },
+      "distance_miles": 264.63228657976777,
+      "duration_seconds": 20100,
+      "arrival_time": "2026-11-26T17:35:00Z",
+      "eta_method": "provider_profile",
+      "checkpoints": [
+        {
+          "index": 0,
+          "coordinates": [
+            -87.6298,
+            41.8781
+          ],
+          "distance_miles": 0.0,
+          "eta": "2026-11-26T12:00:00Z",
+          "weather": {
+            "wind_mph": 38,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T12:00:00Z",
+            "rain": "2026-11-26T13:00:00Z",
+            "snow": "2026-11-26T13:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "high",
+            "score": 2,
+            "data_status": "ok",
+            "min_level": "high",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 1,
+          "coordinates": [
+            -86.7755537158544,
+            41.53608733564238
+          ],
+          "distance_miles": 50.0,
+          "eta": "2026-11-26T12:50:38.178033Z",
+          "weather": {
+            "wind_mph": 12,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T13:00:00Z",
+            "rain": "2026-11-26T13:00:00Z",
+            "snow": "2026-11-26T13:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "low",
+            "score": 0,
+            "data_status": "ok",
+            "min_level": "low",
+            "drivers": [
+              "wind",
+              "rain",
+              "snow"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 2,
+          "coordinates": [
+            -85.90386438697759,
+            41.36510698226163
+          ],
+          "distance_miles": 100.0,
+          "eta": "2026-11-26T13:41:16.356067Z",
+          "weather": {
+            "wind_mph": 38,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T14:00:00Z",
+            "rain": "2026-11-26T14:00:00Z",
+            "snow": "2026-11-26T14:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "high",
+            "score": 2,
+            "data_status": "ok",
+            "min_level": "high",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 3,
+          "coordinates": [
+            -84.97518215688257,
+            41.56353977207441
+          ],
+          "distance_miles": 149.99999999999997,
+          "eta": "2026-11-26T14:40:51.801150Z",
+          "weather": {
+            "wind_mph": 18,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T15:00:00Z",
+            "rain": "2026-11-26T15:00:00Z",
+            "snow": "2026-11-26T15:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "low",
+            "score": 0,
+            "data_status": "ok",
+            "min_level": "low",
+            "drivers": [
+              "wind",
+              "rain",
+              "snow"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 4,
+          "coordinates": [
+            -84.06134078842472,
+            41.80291761197664
+          ],
+          "distance_miles": 200.0,
+          "eta": "2026-11-26T15:56:49.068200Z",
+          "weather": {
+            "wind_mph": 28,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T16:00:00Z",
+            "rain": "2026-11-26T16:00:00Z",
+            "snow": "2026-11-26T16:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "moderate",
+            "score": 1,
+            "data_status": "ok",
+            "min_level": "moderate",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 5,
+          "coordinates": [
+            -83.26015154091795,
+            42.19110504146498
+          ],
+          "distance_miles": 250.0,
+          "eta": "2026-11-26T17:12:46.335250Z",
+          "weather": {
+            "wind_mph": 48,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T17:00:00Z",
+            "rain": "2026-11-26T18:00:00Z",
+            "snow": "2026-11-26T18:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "severe",
+            "score": 3,
+            "data_status": "ok",
+            "min_level": "severe",
+            "drivers": [
+              "wind"
+            ],
+            "load_rule_id": null
+          }
+        },
+        {
+          "index": 6,
+          "coordinates": [
+            -83.0458,
+            42.3314
+          ],
+          "distance_miles": 264.63228657976777,
+          "eta": "2026-11-26T17:35:00Z",
+          "weather": {
+            "wind_mph": 18,
+            "rain_in_hr": 0.02,
+            "snow_in_hr": 0
+          },
+          "weather_timestamps": {
+            "wind": "2026-11-26T18:00:00Z",
+            "rain": "2026-11-26T18:00:00Z",
+            "snow": "2026-11-26T18:00:00Z"
+          },
+          "missing_reasons": {
+            "wind": null,
+            "rain": null,
+            "snow": null
+          },
+          "risk": {
+            "level": "low",
+            "score": 0,
+            "data_status": "ok",
+            "min_level": "low",
+            "drivers": [
+              "wind",
+              "rain",
+              "snow"
+            ],
+            "load_rule_id": null
+          }
+        }
+      ],
+      "zones": [
+        {
+          "checkpoint_index": 0,
+          "start_miles": 0.0,
+          "end_miles": 25.0,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -87.6298,
+                41.8781
+              ],
+              [
+                -87.20154074339895,
+                41.707884437305665
+              ]
+            ]
+          },
+          "risk_level": "high"
+        },
+        {
+          "checkpoint_index": 1,
+          "start_miles": 25.0,
+          "end_miles": 74.99999999999999,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -87.20154074339895,
+                41.707884437305665
+              ],
+              [
+                -86.35183389529043,
+                41.36272657041078
+              ]
+            ]
+          },
+          "risk_level": "low"
+        },
+        {
+          "checkpoint_index": 2,
+          "start_miles": 74.99999999999999,
+          "end_miles": 125.0,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -86.35183389529043,
+                41.36272657041078
+              ],
+              [
+                -86.2,
+                41.3
+              ],
+              [
+                -85.44023378385288,
+                41.46525701884784
+              ]
+            ]
+          },
+          "risk_level": "high"
+        },
+        {
+          "checkpoint_index": 3,
+          "start_miles": 125.0,
+          "end_miles": 174.99999999999997,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -85.44023378385288,
+                41.46525701884784
+              ],
+              [
+                -84.8,
+                41.6
+              ],
+              [
+                -84.51670716073225,
+                41.67853442164264
+              ]
+            ]
+          },
+          "risk_level": "low"
+        },
+        {
+          "checkpoint_index": 4,
+          "start_miles": 174.99999999999997,
+          "end_miles": 225.0,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -84.51670716073225,
+                41.67853442164264
+              ],
+              [
+                -83.7,
+                41.9
+              ],
+              [
+                -83.62418542833514,
+                41.95048684285543
+              ]
+            ]
+          },
+          "risk_level": "moderate"
+        },
+        {
+          "checkpoint_index": 5,
+          "start_miles": 225.0,
+          "end_miles": 257.3161432898839,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -83.62418542833514,
+                41.95048684285543
+              ],
+              [
+                -83.15309500571671,
+                42.26130241179191
+              ]
+            ]
+          },
+          "risk_level": "severe"
+        },
+        {
+          "checkpoint_index": 6,
+          "start_miles": 257.3161432898839,
+          "end_miles": 264.63228657976777,
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -83.15309500571671,
+                42.26130241179191
+              ],
+              [
+                -83.0458,
+                42.3314
+              ]
+            ]
+          },
+          "risk_level": "low"
+        }
+      ],
+      "warnings": [],
+      "summary": {
+        "risk_miles": {
+          "low": 107.3161432898839,
+          "moderate": 50.00000000000001,
+          "high": 75.0,
+          "severe": 32.31614328988389,
+          "no_travel": 0.0,
+          "unknown": 0.0
+        },
+        "average_risk_score": 1.1221171600319557,
+        "max_risk_level": "severe",
+        "data_coverage_ratio": 1.0
+      },
+      "ineligibility_reasons": [],
+      "eligible": true,
+      "rank": 2
+    }
+  ],
+  "warnings": [],
+  "recommendation": {
+    "status": "recommended",
+    "route_id": "route-1",
+    "deciding_criterion": "severe_miles",
+    "comparison": {
+      "runner_up_route_id": "route-2",
+      "recommended_value": 30.776532887018003,
+      "runner_up_value": 32.31614328988389
+    }
+  },
+  "rules_version": "1.0.0",
+  "request": {
+    "origin": {
+      "label": "Chicago, IL, USA",
+      "coordinates": [
+        -87.6298,
+        41.8781
+      ]
+    },
+    "destination": {
+      "label": "Detroit, MI, USA",
+      "coordinates": [
+        -83.0458,
+        42.3314
+      ]
+    },
+    "departure_time": "2026-11-26T12:00:00Z",
+    "load_weight_lb": 0,
+    "checkpoint_interval_miles": 50
+  }
+}
