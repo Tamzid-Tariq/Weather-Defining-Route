@@ -1,3 +1,5 @@
+import { openDetails } from './planner';
+import { fillTrip } from './planner';
 import { test, expect } from './fixtures';
 
 test('assesses ETA weather, shows canonical risk distances and renders every route with WebGL', async ({
@@ -9,12 +11,8 @@ test('assesses ETA weather, shows canonical risk distances and renders every rou
     'X-Forwarded-For':
       testInfo.project.name === 'desktop' ? '192.0.2.20' : '192.0.2.21',
   });
-  await page.goto('/');
-  await page.getByRole('combobox', { name: 'Origin' }).fill('Chi');
-  await page.getByRole('option', { name: 'Chicago, IL, USA' }).click();
-  await page.getByRole('combobox', { name: 'Destination' }).fill('Det');
-  await page.getByRole('option', { name: 'Detroit, MI, USA' }).click();
-  await page.getByLabel('Cargo weight (lb)').fill('0');
+  await page.goto('/#plan');
+  await fillTrip(page);
   const pending = page.waitForResponse((response) =>
     response.url().endsWith('/api/v1/route-analyses'),
   );
@@ -38,9 +36,13 @@ test('assesses ETA weather, shows canonical risk distances and renders every rou
   await expect(canvas).toHaveAttribute('data-route-count', '3');
   await expect(canvas).toHaveAttribute('data-rendered-route-count', '3');
   await expect(canvas).toHaveAttribute('data-rendered-endpoint-count', '2');
-  await expect(canvas).toHaveAttribute('data-selected-route', 'route-0');
+  await expect(canvas).toHaveAttribute(
+    'data-selected-route',
+    data.recommendation.route_id ?? data.routes[0].id,
+  );
   await page.getByRole('button', { name: /Route B/ }).click();
   await expect(canvas).toHaveAttribute('data-selected-route', 'route-1');
+  await openDetails(page);
   const checkpointTable = page.getByRole('table', { name: /checkpoint ETAs/ });
   await expect(checkpointTable).toContainText('Wind mph');
   await expect(checkpointTable).toContainText('Rain in/hr');

@@ -1,3 +1,4 @@
+import { fillTrip } from './planner';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './fixtures';
 import fixture from '../../contracts/route-analysis.json' with { type: 'json' };
@@ -24,31 +25,24 @@ test('responsive panel controls and API-backed threshold dialog remain keyboard 
   page.on('request', (request) => {
     if (request.url().includes('/risk-rules')) rulesRequests++;
   });
-  await page.goto('/');
+  await page.goto('/#plan');
   expect(rulesRequests).toBe(0);
   await audit(page, 'form', testInfo);
-  if (testInfo.project.name === 'mobile') {
-    const map = await page
-      .getByRole('region', { name: 'Trip map workspace' })
-      .boundingBox();
-    const panel = page.getByRole('complementary', {
-      name: 'Trip planning and results',
-    });
-    const sheet = await panel.boundingBox();
-    expect(map!.y).toBeLessThan(sheet!.y);
-    for (const value of ['Peek', 'Full', 'Half']) {
-      await page.getByRole('button', { name: value, exact: true }).click();
-      await expect(panel).toHaveAttribute('data-snap', value.toLowerCase());
-    }
-    await page.getByRole('button', { name: 'Resize trip panel' }).focus();
-    await page.keyboard.press('ArrowUp');
-    await expect(panel).toHaveAttribute('data-snap', 'full');
+  await expect(page.getByRole('region', { name: 'Trip planner' })).toBeVisible();
+  await expect(
+    page.getByRole('combobox', { name: 'Origin', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('combobox', { name: 'Destination', exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Continue/ })).toBeDisabled();
+  for (const button of await page.locator('.wizard-actions button').all()) {
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
   await page.setViewportSize({ width: 820, height: 900 });
-  await page.getByRole('button', { name: 'Collapse trip panel' }).click();
-  await expect(page.locator('#trip-panel-content')).toBeHidden();
-  await page.getByRole('button', { name: 'Open trip panel' }).click();
-  await expect(page.locator('#trip-panel-content')).toBeVisible();
+  expect((await page.locator('.wizard-page').boundingBox())!.width).toBeLessThanOrEqual(
+    680,
+  );
   await page.getByRole('button', { name: 'How risk is calculated' }).click();
   const dialog = page.getByRole('dialog', { name: 'How risk is calculated' });
   await expect(dialog.getByRole('table')).toHaveCount(3);
@@ -80,12 +74,8 @@ test('results pass axe and native map context loss preserves forecasts and recov
   await page.route('http://127.0.0.1:4173/api/v1/route-analyses', (route) =>
     route.fulfill({ json: fixture }),
   );
-  await page.goto('/');
-  await page.getByRole('combobox', { name: 'Origin' }).fill('Chi');
-  await page.getByRole('option', { name: 'Chicago, IL, USA' }).click();
-  await page.getByRole('combobox', { name: 'Destination' }).fill('Det');
-  await page.getByRole('option', { name: 'Detroit, MI, USA' }).click();
-  await page.getByLabel('Cargo weight (lb)').fill('0');
+  await page.goto('/#plan');
+  await fillTrip(page);
   await page.getByRole('button', { name: 'Analyze routes', exact: true }).click();
   const canvas = page
     .getByRole('region', { name: 'All route alternatives on a map' })
@@ -117,11 +107,12 @@ test('results pass axe and native map context loss preserves forecasts and recov
   await audit(page, 'forecast', testInfo);
   if (testInfo.project.name === 'mobile') {
     const sliderBox = await page.getByRole('slider').boundingBox();
-    const panelBox = await page
-      .getByRole('complementary', { name: 'Trip planning and results' })
-      .boundingBox();
+    const panelBox = await page.locator('.compact-results').boundingBox();
     const mapBox = await canvas.boundingBox();
-    expect(mapBox!.y + mapBox!.height).toBeLessThanOrEqual(sliderBox!.y);
+    expect(mapBox!.y).toBeLessThanOrEqual(sliderBox!.y);
+    expect(sliderBox!.y + sliderBox!.height).toBeLessThanOrEqual(
+      mapBox!.y + mapBox!.height,
+    );
     expect(sliderBox!.y + sliderBox!.height).toBeLessThanOrEqual(panelBox!.y);
   }
   await testInfo.attach('accessible-results.png', {

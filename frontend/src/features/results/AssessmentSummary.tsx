@@ -1,3 +1,11 @@
+import { routeColors } from '../../domain/routeIdentity';
+import {
+  formatDuration,
+  formatTripTime,
+  formatTripDate,
+  formatAverageRisk,
+  formatModerateDifference,
+} from '../../domain/presentation';
 import {
   isEligibleForRecommendation,
   recommendedRoute,
@@ -55,33 +63,55 @@ export default function AssessmentSummary({
   onSelect,
   timeZone = 'UTC',
   departure,
+  compactContext = false,
 }: {
   routes: PreviewRoute[];
   recommendation: Recommendation;
   onSelect?: (id: string) => void;
   timeZone?: string;
   departure?: string;
+  compactContext?: boolean;
 }) {
   const recommended = recommendedRoute(recommendation, routes);
   const fastest = routes
     .filter(isEligibleForRecommendation)
     .toSorted((a, b) => a.duration_seconds - b.duration_seconds)[0];
-  const time = (value: string) =>
-    new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      timeZoneName: 'longOffset',
-    }).format(new Date(value));
+  const time = (value: string) => formatTripTime(value, timeZone);
+  const fastestDuration = Math.min(...routes.map((route) => route.duration_seconds));
   const compared =
     recommended && recommendation.comparison
-      ? comparisonValues(
-          recommendation.comparison.recommended_value,
-          recommendation.comparison.runner_up_value,
-        )
+      ? recommendation.deciding_criterion === 'duration'
+        ? [
+            formatDuration(recommendation.comparison.recommended_value),
+            formatDuration(recommendation.comparison.runner_up_value),
+          ]
+        : recommendation.deciding_criterion === 'average_risk'
+          ? [
+              formatAverageRisk(recommendation.comparison.recommended_value),
+              formatAverageRisk(recommendation.comparison.runner_up_value),
+            ]
+          : comparisonValues(
+              recommendation.comparison.recommended_value,
+              recommendation.comparison.runner_up_value,
+            )
       : null;
+  const reason = recommendationText(recommendation, routes);
+  const reasonWithValues =
+    recommended && compared && recommendation.comparison
+      ? `${reason.slice(0, -1)} (${compared[0]} vs ${compared[1]}${['severe_miles', 'high_miles'].includes(recommendation.deciding_criterion ?? '') ? ' mi' : ''} on ${routeName(recommendation.comparison.runner_up_route_id, routes)}).`
+      : reason;
+  const reference =
+    recommended && fastest?.id !== recommended.id
+      ? fastest
+      : routes.find(
+          (route) => route.id === recommendation.comparison?.runner_up_route_id,
+        );
+  const travelComparison =
+    recommended && reference
+      ? `${routeName(recommended.id, routes)} ${formatDuration(recommended.duration_seconds)} vs ${routeName(reference.id, routes)} ${formatDuration(reference.duration_seconds)}${reference.id === fastest?.id ? ' (fastest eligible)' : ''}${fastest?.id !== recommended.id && recommended.summary && fastest?.summary ? ` · ${formatModerateDifference(recommended.summary.risk_miles.moderate, fastest.summary.risk_miles.moderate)}` : ' · Fastest eligible route'}`
+      : recommended
+        ? `Travel time: ${formatDuration(recommended.duration_seconds)}`
+        : null;
   return (
     <section
       aria-label="Weather recommendation and risk distances"
@@ -89,85 +119,116 @@ export default function AssessmentSummary({
     >
       <div
         role="status"
-        className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-950"
+        className="recommendation-banner rounded-xl border border-slate-300 bg-slate-100 p-4 text-sm text-slate-900"
       >
         <h3
           id="recommendation-heading"
           tabIndex={-1}
-          className="font-semibold focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="font-semibold focus-visible:ring-2 focus-visible:ring-slate-600"
         >
           Weather recommendation
         </h3>
-        <p className="mt-1">{recommendationText(recommendation, routes)}</p>
-        {recommended &&
-          fastest &&
-          recommended.duration_seconds > fastest.duration_seconds && (
-            <p className="mt-2">
-              About{' '}
-              {Math.ceil(
-                (recommended.duration_seconds - fastest.duration_seconds) / 60,
-              )}{' '}
-              min slower than Route {String.fromCharCode(65 + fastest.provider_index)}.
-            </p>
-          )}
+        <p className="recommendation-reason mt-1">{reasonWithValues}</p>
+        {travelComparison && (
+          <p className="travel-comparison mt-2 font-medium">{travelComparison}</p>
+        )}
         {recommended && onSelect && (
           <button
             type="button"
             onClick={() => onSelect(recommended.id)}
-            className="mt-3 min-h-11 rounded-lg border border-blue-300 bg-white px-3 focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="mt-3 min-h-11 rounded-lg border border-slate-300 bg-white px-3 focus-visible:ring-2 focus-visible:ring-slate-600"
           >
             Show recommended route on map
           </button>
         )}
-        {recommended && recommendation.comparison && (
-          <p className="mt-2">
-            Compared with{' '}
-            {routeName(recommendation.comparison.runner_up_route_id, routes)}:{' '}
-            {compared?.[0]} vs {compared?.[1]} (
-            {recommendation.deciding_criterion === 'duration'
-              ? 'seconds'
-              : recommendation.deciding_criterion?.replaceAll('_', ' ')}
-            ).
-          </p>
-        )}
-        <p className="mt-2 text-xs">
+      </div>
+      {recommended && recommendation.deciding_criterion === 'average_risk' && (
+        <p className="text-xs text-slate-600">
+          Displayed averages are rounded; route order uses the full precision.
+        </p>
+      )}
+      {!compactContext && (
+        <p className="text-xs text-slate-600">
           Weather decision support only. This does not certify safe or legally permitted
           travel.
         </p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      )}
+      {!compactContext && (
+        <p className="text-xs text-slate-600">Trip times · {timeZone}</p>
+      )}
+      <p className="average-risk-scale text-xs text-slate-600">
+        Average risk scale: 0 Low, 1 Moderate, 2 High, 3 Severe, 4 No Travel. Missing
+        data is excluded from the average.
+      </p>
+      <div className="grid gap-3">
         {routes.map((route) => (
           <article
             key={route.id}
-            className="rounded-xl border border-slate-200 p-3 text-sm"
+            data-recommended={route.id === recommended?.id}
+            className={`rounded-xl p-3 text-sm ${route.id === recommended?.id ? 'border-2 border-slate-900' : 'border border-slate-200'}`}
           >
             <h3 className="font-semibold">
-              Route {String.fromCharCode(65 + route.provider_index)} ·{' '}
-              {route.id === recommended?.id
-                ? 'Recommended'
-                : isEligibleForRecommendation(route)
-                  ? 'Eligible'
-                  : 'Not recommended'}
+              Route{' '}
+              <span
+                className="route-identity inline-flex size-6 items-center justify-center rounded-md text-xs font-bold text-white"
+                style={{
+                  backgroundColor:
+                    routeColors[route.provider_index % routeColors.length],
+                }}
+              >
+                {String.fromCharCode(65 + route.provider_index)}
+              </span>{' '}
+              <span
+                className={`status-chip inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs ${route.id === recommended?.id ? 'bg-slate-900 font-semibold text-white' : 'bg-slate-100 text-slate-700'}`}
+              >
+                <span aria-hidden="true">
+                  {route.id === recommended?.id
+                    ? '✓'
+                    : isEligibleForRecommendation(route)
+                      ? '○'
+                      : '!'}
+                </span>
+                {route.id === recommended?.id
+                  ? 'Recommended'
+                  : isEligibleForRecommendation(route)
+                    ? 'Eligible'
+                    : 'Not recommended'}
+              </span>
             </h3>
+            {route.duration_seconds === fastestDuration && (
+              <span className="fastest-chip mt-2 inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600">
+                <span aria-hidden="true">↗</span> <span>Fastest</span>
+              </span>
+            )}
             <p className="mt-2 text-xs">
               {route.distance_miles.toFixed(1)} mi ·{' '}
-              {Math.round(route.duration_seconds / 60)} min
+              {formatDuration(route.duration_seconds)}
             </p>
-            <p className="mt-1 text-xs">
+            <p
+              className="mt-1 text-xs"
+              title={`${departure ? formatTripDate(departure, timeZone) : ''} to ${formatTripDate(route.arrival_time, timeZone)}`}
+            >
               {departure ? `${time(departure)} → ` : 'Arrival: '}
-              {time(route.arrival_time)} · {timeZone}
+              {time(route.arrival_time)}
+              {departure &&
+                formatTripDate(departure, timeZone) !==
+                  formatTripDate(route.arrival_time, timeZone) && (
+                  <span className="block text-slate-600">
+                    Arrival {formatTripDate(route.arrival_time, timeZone)}
+                  </span>
+                )}
             </p>
             {onSelect && (
               <button
                 type="button"
                 onClick={() => onSelect(route.id)}
-                className="mt-2 min-h-11 rounded-lg px-2 text-xs text-blue-700 underline focus-visible:ring-2 focus-visible:ring-blue-600"
+                className="mt-2 min-h-11 rounded-lg px-2 text-xs text-slate-700 underline focus-visible:ring-2 focus-visible:ring-slate-600"
               >
                 Show alternative {String.fromCharCode(65 + route.provider_index)} on map
               </button>
             )}
             {route.ineligibility_reasons?.map((reason) => (
-              <p key={reason.code} className="mt-1 text-sm text-amber-950">
+              <p key={reason.code} className="mt-1 text-sm text-slate-950">
                 {reason.code === 'NO_TRAVEL_CONDITION'
                   ? 'No Travel condition'
                   : 'Incomplete weather data'}{' '}
@@ -180,28 +241,37 @@ export default function AssessmentSummary({
                   summary={route.summary}
                   distanceMiles={route.distance_miles}
                 />
-                <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                  {(Object.keys(riskMetadata) as RiskLevel[]).map((level) => (
-                    <div key={level}>
-                      <dt>
-                        {riskMetadata[level].symbol} {riskMetadata[level].label}
-                      </dt>
-                      <dd className="font-semibold tabular-nums">
-                        {route.summary!.risk_miles[level].toFixed(2)} mi
-                      </dd>
-                    </div>
-                  ))}
+                <dl className="mt-2 flex flex-wrap gap-2 text-xs">
+                  {(Object.keys(riskMetadata) as RiskLevel[])
+                    .filter((level) => route.summary!.risk_miles[level] > 0)
+                    .map((level) => (
+                      <div
+                        key={level}
+                        style={{
+                          backgroundColor: `${riskMetadata[level].color}18`,
+                          borderColor: `${riskMetadata[level].color}60`,
+                        }}
+                        className="risk-chip flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1"
+                      >
+                        <dt>
+                          {riskMetadata[level].symbol} {riskMetadata[level].label}
+                        </dt>
+                        <dd className="font-semibold tabular-nums">
+                          {route.summary!.risk_miles[level].toFixed(2)} mi
+                        </dd>
+                      </div>
+                    ))}
                 </dl>
                 <p className="mt-3 text-xs">
                   {route.summary.data_coverage_ratio < 1
-                    ? 'Partial average'
-                    : 'Average risk'}
-                  :{' '}
-                  {route.summary.average_risk_score === null
-                    ? 'No data'
-                    : route.summary.average_risk_score.toFixed(3)}{' '}
-                  · Known-risk miles:{' '}
-                  {(route.summary.data_coverage_ratio * 100).toFixed(1)}% · Maximum:{' '}
+                    ? 'Partial average risk (0–4)'
+                    : 'Average risk (0–4)'}
+                  : {formatAverageRisk(route.summary.average_risk_score)} · Miles with
+                  known risk:{' '}
+                  {(route.summary.data_coverage_ratio * 100).toLocaleString('en-US', {
+                    maximumFractionDigits: 1,
+                  })}
+                  % · Highest risk:{' '}
                   {route.summary.max_risk_level
                     ? riskMetadata[route.summary.max_risk_level].label
                     : 'No data'}

@@ -34,7 +34,7 @@ function formatter(timeZone: string): Intl.DateTimeFormat {
   return result;
 }
 
-function localValue(instant: Date, timeZone: string): string {
+export function localValue(instant: Date, timeZone: string): string {
   const parts = Object.fromEntries(
     formatter(timeZone)
       .formatToParts(instant)

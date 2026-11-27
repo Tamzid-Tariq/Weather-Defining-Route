@@ -141,7 +141,7 @@ export default function LocationSearch({
             choose(places[active]);
           }
         }}
-        className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 aria-invalid:border-red-600"
+        className="mt-2 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base outline-none focus:border-slate-700 focus:ring-2 focus:ring-slate-200 aria-invalid:border-slate-600"
       />
       <ul
         id={`${id}-results`}
@@ -158,7 +158,7 @@ export default function LocationSearch({
             aria-selected={active === index}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => choose(place)}
-            className={`flex min-h-12 w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm ${active === index ? 'bg-blue-50 text-blue-900' : 'hover:bg-slate-50'}`}
+            className={`flex min-h-12 w-full cursor-pointer items-center rounded-lg px-3 py-2 text-left text-sm ${active === index ? 'bg-slate-100 text-blue-900' : 'hover:bg-slate-50'}`}
           >
             {place.label}
           </li>
@@ -177,7 +177,7 @@ export default function LocationSearch({
             : ''}
       </p>
       {validationError && (
-        <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-red-700">
+        <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-slate-700">
           {validationError}
         </p>
       )}

@@ -1,6 +1,6 @@
 # UI Design
 
-Status: proposed revision for owner approval. Specification for the single-page interface. It covers FR-01…04 (input), FR-13…17 (display), FR-18 and NFR-10 (data gaps), NFR-03, NFR-04, and NFR-11 (responsive, smooth, professional).
+Status: three-view redesign approved by the owner on 2026-11-27. Specification for the single-page interface. It covers FR-01…04 (input), FR-13…17 (display), FR-18 and NFR-10 (data gaps), NFR-03, NFR-04, and NFR-11 (responsive, smooth, professional).
 
 Related: `API_Contract.md` (data shapes), `Architecture.md` §7–8 (state, slider), `Risk_Engine.md` (semantics).
 
@@ -20,49 +20,77 @@ Related: `API_Contract.md` (data shapes), `Architecture.md` §7–8 (state, slid
 
 ## 2. Primary flow
 
-1. Enter origin and destination (autocomplete), departure date/time, load weight, checkpoint interval.
+The app has three client-side views: Landing (`#landing`), Planner (`#plan`), Results (`#results`). Empty/unknown hashes resolve to Landing. These hashes contain no coordinates, cargo, credentials or trip payload. Use native hash/history behavior; add no router dependency.
 
-2. Press **Analyze routes**.
+1. **Landing:** one hero viewport and at most two short supporting sections. Proposed headline: “Choose a truck route with the weather ahead in view.” Subline: “Compare up to three routes using the forecast at the time you will actually reach each checkpoint, adjusted for your load.” This avoids claiming a guarantee of safety. Primary action: **Plan a trip**. Secondary action: **How it works**, scrolling to its section; scrolling is instant when reduced motion is requested.
+2. **Planner:** five input screens, followed by an unnumbered Review screen: Origin → Destination → Departure date/time → Cargo weight → Checkpoint interval → Review. Only one input field group is displayed at a time. Departure date/time and any required offset selector comprise one group. Previously entered answers stay in memory while moving between screens.
+3. **Analyze:** revalidate all five answers against the current instant, then enter Results with **Analyzing routes…**, an honest indeterminate indicator and the map surface. Never animate a fabricated analysis percentage. No second provider call is caused by navigation.
+4. **Results:** map fills the workspace. The wizard and input form are absent. A trip gist pill, route-choice chips, risk legend, warnings and a mode switch remain visible. Full comparison/checkpoint content is available through **Details**.
+5. **Edit / Back:** the gist's Back and Edit actions return to Planner's Review with all values preserved. Review rows jump directly to their input screen; after a valid edit, Continue returns to Review. Only actual value changes mark previous results **Out of date — analyze again**. Opening Review alone does not invalidate an unchanged result. Browser Back/Forward supports view changes without duplicate history entries; internal wizard steps use the wizard's Back button.
+6. Form state, result snapshot and result-version tracking outlive view components. A results gist describes the analyzed request snapshot, not an edited draft. Navigating away during a request aborts client handling and prevents a late response/error from attaching to another draft. Server deadlines/quotas remain unchanged. No persistence or new retrieval endpoint is added: loading `#results` after a fresh reload without an in-memory result/request safely redirects to Planner, with a plain prompt to analyze.
 
-3. Read the recommendation banner and the comparison of up to three routes.
+Landing visuals: custom inline SVG route lines with synthetic colored risk segments, visibly labelled **Illustration — not live data**. No fabricated result values. Three How-it-works cards (Enter trip, Compare routes, Explore the forecast) have pointer, touch and keyboard equivalents. A second short section contains the risk-level strip with descriptions derived from `GET /api/v1/risk-rules`, including units and interval inclusivity. Do not duplicate thresholds. Loading/error/retry states must not invent rule descriptions or block access to the planner. Decorative illustration colors remain the existing data palette.
 
-4. Select a route to inspect its checkpoints on the map and in the list.
+Omit the optional example-trip shortcut initially; this avoids introducing hard-coded geocoded selections or unrequested live geocoding. It can be added only as a separate approved prefill behavior, never an automatic analysis.
 
-5. Switch the map to **Forecast heatmap** and drag the 0–48 h slider.
+Retain the existing route-only preview as a secondary Review action, clearly labelled **Preview routes & ETAs — no weather assessment**. It uses the existing endpoint, shows no weather recommendation, and does not imply analysis success. Preserve Swap origin/destination as a Review action with existing validation.
 
-## 3. Layout (NFR-03)
+## 3. Layout
 
-| Viewport | Layout |
+Shared header is 56 px, with product identity and **How risk is calculated**. Chrome is light slate/ink. Attribution is one linked footer line plus MapLibre's visible attribution control. The assessment disclaimer appears once per view: full text in the Landing footer; one accessible information popover on Planner/Results, not repeated in banners, tables or cards. Attribution remains present on every view.
+
+| View | Desktop ≥1024 px | Tablet 640–1023 px | Mobile <640 px |
+|---|---|---|---|
+| Landing | Purpose-led hero and adjacent custom illustration; two short supporting sections below | Same hierarchy with responsive wrapping | Stacked hero and illustration; primary action visible without horizontal scrolling |
+| Planner | Centered input column, max-width about 640 px; no map | Same single-question layout | Single-column input with room for autocomplete/native date controls and persistent reachable Back/Continue actions |
+| Results | Full map; compact summary overlay; Details opens a bounded right drawer, about 420 px, with independent scrolling | Full map; bounded drawer that does not obscure every map control | Full map and a bottom sheet with Peek/Half/Full controls; Details opens Half/Full; Peek shows recommendation/status and duration |
+
+Results top overlay: separate Back arrow, a one-line gist and **Edit**. Example content: “Chicago, IL → Denver, CO · Fri 8:00 AM · 42,000 lb · every 25 mi · America/Chicago”. The timezone is explicit once here; full date/offset may be accessed in an accessible tooltip/details. On narrow screens the summary scrolls horizontally within its own bounds; controls remain ≥44 px and a screen reader receives the full text. Never truncate away the only accessible answer. Do not put trip data in the URL.
+
+Below the gist: **Trip risk** | **Forecast heatmap**. Selecting a route changes only map selection, not backend order/ranking. A route chip contains A/B/C identity, formatted duration and a Recommended marker only when the existing fail-closed validation allows it. Recommended route is selected initially; no valid recommendation falls back to the first available route.
+
+Trip-risk mode: one recommendation explanation sentence and compact route chips. **Details** reveals the full comparison table, risk-distance bars/positive chips, status/ineligibility reasons and checkpoint details. Keep the current map selection when opening/closing Details. Desktop drawer and mobile sheet do not cover the mode switch, warnings, essential map controls, map attribution or active timeline.
+
+Forecast mode: collapse the recommendation into one compact recommendation/status chip. Hide comparison/helper prose from the default map overlay; Details and accessible non-map equivalents remain discoverable. Unsupported/unavailable maps retain usable route selection, warnings, Details and forecast controls; preserve initialization timeout, context-loss recovery and retry behavior.
+
+Keep a thin, visible risk legend in both modes, including **No data**, text and non-color symbols. On mobile it can scroll horizontally; additional counts/details may be disclosed, but the essential legend and missing-data warning cannot be hidden behind that disclosure. Warnings/quota notices are visible compact dismissible chips; their full text and retry-after information remain accessible. Dismissing a notice never removes unknown styling or changes eligibility.
+
+Typography uses the existing system font: proposed hero 56–64 px desktop / 36–40 px mobile; wizard question 36 px / 28 px; body/input 16 px; compact secondary content 14 px; metadata no smaller than 12 px. Maintain a 4 px spacing grid, 8–12 px corner radii, restrained borders and one soft elevation level. Use ≤180 ms slide/fade transitions and ≤200 ms illustration line drawing, no required idle loops. Disable motion and smooth scrolling for `prefers-reduced-motion`. Never animate slider updates or focus movement.
+
+**Narrow color exception:** the requested progress indicator alone may use emerald `#047857`, distinct from canonical Low `#16A34A`. Text is ink and the bar has a non-color percentage label. Emerald does not communicate weather safety. All other non-data chrome remains slate/ink; risk and route-identity palettes stay unchanged.
+
+## 4. Planner form (FR-01–04)
+
+Five input groups are counted; Review is not a sixth input. The progress element has `role="progressbar"`, accessible name, min 0, max 100 and `aria-valuenow`. Percentage = confirmed and currently valid input groups / 5 × 100. Defaults are confirmed on Continue; unvisited defaults do not count. Editing invalidates only affected completion markers; revalidate departure against current time. Show “Step {n} of 5 · {percent}%”; Review shows “Review · 100%” only while all groups remain valid. For example, on entering step 3 after confirming two answers, progress is 40%, not a fabricated 60%; confirming departure earns 60%.
+
+| Screen | Control and validation |
 |---|---|
-| Desktop ≥ 1024 px | Two columns: left panel 400–440 px (form, results; scrolls independently), map fills the rest. Heatmap slider docks at the bottom of the map |
-| Tablet 640–1023 px | Same as desktop with a 340–380 px panel; the panel can collapse to a thin bar |
-| Mobile < 640 px | Map on top; a **bottom sheet** with three snap points (peek / half / full) holds form and results. Heatmap slider docks directly above the sheet. Touch targets ≥ 44 px |
+| 1 Origin | Existing large labelled combobox; same-origin `/places`, 300 ms debounce, ≥3 characters, existing length limit/cancellation/errors; a returned selection is required. Typing after selection clears that selection. |
+| 2 Destination | Same behavior; reject identical origin/destination coordinates using the existing validation. |
+| 3 Departure | Native date/time input(s) with visible timezone/offset; existing next-full-hour default, now…now+48h inclusive. **In 1 hour** and **Tomorrow 6 AM** are convenience picks in the displayed timezone, passed through the same validators. Do not silently repair nonexistent/ambiguous local times; retain the explicit valid-offset choice and DST error behavior. |
+| 4 Cargo | Whole-number input, 0–100,000 lb, existing parser/blur formatting and plain errors. Quick picks 10,000 / 20,000 / 30,000 / 40,000 lb update this same value. Zero is valid; empty is not. |
+| 5 Interval | Three keyboard-operable radio cards: 10 / 25 / 50 mi; 25 preselected. Preserve actual backend caps and their errors. |
+| Review | Five answer rows with separately named Edit controls; Swap locations; primary **Analyze routes**; secondary explicit route-only preview. No hidden replacement values. |
 
-Header: product name left, small "How risk is calculated" link right (opens the legend, §9). Footer: attribution (§12).
+Each input step has **Back** and **Continue**. Continue is disabled until the displayed group is valid. On blur or explicit keyboard attempt expose the existing plain-language inline error with `aria-describedby` and `aria-invalid`. Do not rely on a disabled button as the only explanation. Enter continues only when the current group is valid. In autocomplete, Enter first selects the active option and is consumed; require a subsequent Enter/Continue to advance. Do not intercept composition input, native control interactions or button activation.
 
-## 4. Planner form (FR-01…04)
-
-| Field | Control | Behavior |
-|---|---|---|
-| Origin / Destination | Text input with autocomplete listbox | Debounce 300 ms, ≥ 3 chars, cancel in-flight, show "No matches" and error states. A selection is required: free text alone is invalid. Swap button between the two fields |
-| Departure | Native `datetime-local` | Defaults to the next full hour; validate against current instant through now + 48h inclusive (OD-08). Show the chosen time zone and explicit UTC offset; submit ISO 8601 with offset or Z. Require valid explicit offset for ambiguous/nonexistent local times |
-| Load weight | Numeric input + "lb" suffix | Integer, 0–100,000 (API_Contract §2; OD-18); thousands separators shown after blur |
-| Checkpoint interval | Segmented control: 10 / 25 / 50 mi | Default 25. Helper text: "Smaller intervals give finer detail but take longer" |
-| Submit | Primary button "Analyze routes" | Disabled while loading or invalid |
-
-Validation is inline, on blur and on submit, with plain-language messages tied to the field (`aria-describedby`). Server `VALIDATION_ERROR` details map back to the same fields. Form values stay editable after results appear; changing them marks the results "Out of date — analyze again" rather than silently refetching.
+Focus moves to a programmatically focusable step heading on change, with a concise polite announcement. Keep visible focus and ≥44 px targets. Review Analyze reruns all validators, disables duplicate submission, and routes any server field errors back to their corresponding step with a summary link. Preserve request-action-specific retry, stale-result behavior and request IDs. A failure of Analyze never silently retries Preview.
 
 ## 5. Application states
 
-| State | Display |
+| State | Display and behavior |
 |---|---|
-| Idle | Form plus a short hint card ("Enter a trip to compare three routes by weather risk") and an empty map |
-| Loading | Button shows a spinner; results area shows skeleton cards. After 8 s add "Still working — long routes take longer" |
-| Success | Recommendation banner, route cards, comparison, map layers |
-| Success with warnings | Same as success plus a dismissible warning banner per `warnings[]` (§10) |
-| `insufficient_data` / `no_eligible_route` | Banner replaces the recommendation (§6.1); routes remain visible |
-| `no_routes` | Empty-results banner; no route overlays, checkpoint list or slider |
-| Error (4xx/5xx) | Inline error card with the API message, a **Try again** button, and for `RATE_LIMITED` / quota errors the retry-after time when provided. Previous results stay visible, marked "Out of date" |
+| Landing idle | Labelled illustration and planning CTA. Rule-strip loading/failure is local to that strip; no geocode/routing/weather call on mount. MapLibre is not loaded here. |
+| Planner idle/editing | One input group or Review, preserved draft, genuine validation progress. Existing results are retained in memory; edits mark them out of date without fetching. |
+| Loading | Results map surface with **Analyzing routes…**, indeterminate indicator, and Back/Edit access. After 8 s show the existing Still working message. No fake percentages or fabricated geometry/weather. Any retained result is explicitly out of date. |
+| Success | Validated backend recommendation/status, route choices, map overlays, visible legend/warnings and Details. Focus moves to recommendation/status heading after rendering the result. |
+| Partial weather / quota warning | Geometry and available weather remain usable; explicit No data, incomplete-data and quota chips, retry-after text and accessible details. No eligible recommendation is invented. |
+| Insufficient data / no eligible route | Compact non-recommendation status replaces the recommended chip; routes remain selectable; reasons stay available in Details. Never display “Route C recommended” as fixed mobile placeholder text. |
+| No routes | Plain no-routes status, no route overlays/checkpoint list/slider; Back/Edit remains available. |
+| Request error | Action-specific error and Retry with request ID/retry-after where supplied. Editing still works. A previous result stays clearly stale; late errors cannot attach old field errors to a newer draft. |
+| Map failure | Keep status, mode switch, legend, warnings, route selection, forecast readout/cell list and route Details usable without a working map; expose existing recovery actions. |
+
+Do not announce every intermediate slider tick through unrelated result regions. No analysis request is triggered by hash navigation, Details, legend disclosure, route selection or slider motion. The existing API request itself remains explicit.
 
 ## 6. Results panel (FR-14, FR-15)
 
@@ -114,20 +142,17 @@ For the selected route: a list supporting the API cap of 1,000 checkpoints acros
 
 - **Mode switch** (segmented control above the map): **Trip risk (at ETA)** | **Forecast heatmap**. Trip risk is the default and is the basis of the recommendation.
 
-## 8. Heatmap and forecast slider (FR-16, FR-17)
+## 8. Heatmap and forecast slider (FR-16–17)
 
-**OD-12 — Visual form (aligned with OD-17 and OD-11).** Render a translucent spatial area grid over the corridor around the union of all returned routes. The backend defines the corridor, cell geometry, effective resolution and hourly classifications (`Architecture.md` §8; `API_Contract.md` §3 Heatmap). Do not use colored road segments or halos as a substitute for the forecast heatmap. No raster interpolation or density-based heatmap is required in v1.
+Preserve OD-11/OD-12/OD-17 and the existing spatial area grid. Backend-provided stable cell IDs, polygon geometry, `reference_time`, `offset_hours`, `risk_grid`, units and actual resolution remain authoritative. No new classification, interpolation, route summary or API field is introduced.
 
-- Build one GeoJSON Polygon feature per `heatmap.cells[i]`, using its `geometry` and stable `id`. Use a MapLibre fill layer below the route lines with stable feature IDs (e.g. `promoteId`). Use the risk code from `heatmap.risk_grid[h][i]` to style the cell; do not calculate weather risk on the frontend.
-- The shared grid covers all returned routes, independent of route selection. The backend uses a 25-mile buffer, initial 25-mile cell width and coarsens until at most 200 cells remain (OD-17). Display the actual `buffer_miles` and `cell_width_miles` from the response. Label the overlay "Sampled weather-risk areas — approximate, not a continuous forecast".
-- The slider is a native `<input type="range">` (min 0, max 48, step 1), full width at the bottom of the map. Readout: **+{h} h** · {weekday} {time} {UTC offset}, plus "Departure" at 0. Use `heatmap.reference_time + h hours` (absolute elapsed hours), formatted in the labelled display time zone. `offset_hours` contains 0…48; `risk_grid` has 49 rows in stable cell order.
-- Beneath it, show the number of cells by risk code, including Unknown, for the selected hour. This is a presentation-only count of backend risk codes; do not display forecast risk miles or expect an `hourly_summary` field. Do not derive new risk classifications, route summaries or recommendations.
-- Helper text: "Shows sampled conditions across the whole corridor at this time, not where the truck will be. Trip recommendations use weather at each checkpoint ETA."
-- Dragging updates cell fill colors through `setFeatureState` in a single `requestAnimationFrame` batch using stable feature IDs and a fill-color expression. Only slider readout/summary state re-renders; no per-tick source reconstruction, `setData`, new analysis/weather request or reranking. Ordinary basemap navigation tile requests are unrelated to the slider.
-- Keyboard: arrow keys ±1 h, PageUp/PageDown ±6 h, Home/End jump to 0/48. `aria-valuetext` reads the offset and timestamp with zone.
-- Unknown cells use neutral gray fill and a distinguishable outline, with "No data" in the legend and accessible cell summary. Do not render unknown as transparent safe areas or interpolate across missing cells.
-- Route identity lines remain visible above the grid. Switching back to **Trip risk** hides the grid and restores ETA-risk zones and checkpoint markers. Preserve slider position while switching modes; a new analysis resets to hour 0. The slider never changes the recommendation, route risk miles, checkpoint ETA weather or comparison table.
-- If `heatmap` is null (no routes), hide/disable the slider and show the no-routes state. If the grid is present with all Unknown cells, retain the grid and slider with a clear no-data message. Partial grid data alone does not invalidate complete ETA weather or alter recommendation eligibility.
+1. Render shared corridor polygons below route-identity lines. Risk comes directly from `risk_grid[h][i]`. Unknown remains neutral with a distinct outline and **No data** label; it is never transparent-safe or Low. All-unknown/partial-grid cases remain explicit and do not change ETA-based eligibility.
+2. Forecast mode uses a floating bottom native slider, min 0, max 48, step 1, with a compact time bubble/readout. Mobile positions it above the current sheet snap and safe area; the essential legend stays visible. Keep the all-unknown warning in the readout, not in hidden details. Optional nonzero cell counts and the keyboard-accessible cell table live in a disclosure.
+3. Read time as `reference_time + h` absolute elapsed hours. Show +h and short local time, “Departure” at zero, and date on a day change. The gist states the display timezone once; `aria-valuetext`/accessible tooltip includes full date, timezone and offset so DST repeats are distinguishable.
+4. Preserve arrow ±1h, PageUp/PageDown ±6h, Home/End 0/48. The slider's named label remains accessible even when visually compact. Touch/keyboard controls have ≥44 px targets.
+5. Reuse the one prebuilt GeoJSON source, stable IDs and current `setFeatureState` color expression; batch each hour's updates in requestAnimationFrame. Only local slider/readout state changes. No per-tick `setData`, source/layer recreation, routing/geocoding/weather/analysis request, reranking or checkpoint-ETA mutation. Unrelated map-navigation tile requests are distinguished in evidence.
+6. Switching modes preserves hour and route selection; a new successful analysis resets hour to zero. No routes means no slider; map failure still permits local forecast exploration and the accessible cell list.
+7. Keep one compact **About this forecast** disclosure with actual buffer/cell width, sampled-area caveat and the existing distinction between corridor conditions at one instant and ETA weather along a route. Avoid repeated helper paragraphs, but retain these meanings accessibly.
 
 ## 9. Risk visual system (NFR-11)
 
@@ -210,3 +235,15 @@ The exact wording is finalized after the terms review (FT-5).
 | ID | Decision | Proposal |
 |---|---|---|
 | OD-12 | Heatmap visual form | Shared corridor area polygons, stable IDs, fill colors from `risk_grid`, no road-halo substitute (§8; OD-17). |
+## 16. Approved redesign consistency amendments (2026-11-27)
+
+These are presentation cross-references only; retain the existing fields, thresholds and data rules.
+
+- **§6:** specify that full cards, risk bars, comparison and checkpoint tables are the Details content; the map's default summary is compact. Preserve one reason sentence plus one h/m comparison with the actual fewer/more Moderate-mile difference. Use “Miles with known risk” for the original data_coverage_ratio, not weather completeness. Average risk keeps the existing three-decimal format, 0–4 scale and partial/missing labels. Dates appear at day changes and units in headers; checkpoint header remains sticky. Keep ineligibility and missing-variable detail, and the fail-closed recommendation check.
+- **§7:** update mode labels to Trip risk / Forecast heatmap, default Trip risk. Essential risk legend is visible, not collapsed away. Existing native layers, route colors, WebGL recovery and accessible equivalents remain. Popups use short visible times with full date/zone/offset available accessibly.
+- **§9:** reference the landing's API-backed risk strip and the existing threshold/load-rule dialog; no second threshold table is hard-coded.
+- **§11:** replace the old global blue-action-accent wording with slate/ink chrome and the sole emerald-progress exception from §3. Keep system fonts, CSS/inline SVG, lazy MapLibre, existing performance targets and reduced-motion behavior.
+- **§12:** one attribution line on each view plus the map attribution control where a map exists; disclaimer once per view via Landing footer or one Planner/Results info popover. Do not duplicate it in recommendation/helper text. Existing provider attribution wording and hosting guardrails remain.
+- **§13:** add wizard keyboard/focus/progress semantics, Details drawer/sheet focus handling (Escape, close button, focus return, no trap unless modal), browser hash navigation and loading/status focus. Keep all existing non-map alternatives and contrast requirements.
+
+Architecture §7 permits one single-page app with no router and a separate slider store. This approved UI flow changes no architecture decision; any structural conflict requires owner approval before changing protected architecture text.

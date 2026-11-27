@@ -6,6 +6,7 @@ import type { RiskLevel } from '../api/preview';
 export default function RiskRulesDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const [tooltipDismissed, setTooltipDismissed] = useState(false);
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [rules, setRules] = useState<RiskRules | null>(null);
@@ -33,14 +34,37 @@ export default function RiskRulesDialog() {
   };
   return (
     <>
-      <button
-        ref={trigger}
-        type="button"
-        onClick={() => setOpen(true)}
-        className="min-h-11 rounded-lg px-3 text-sm font-semibold text-blue-700 underline"
+      <span
+        className="risk-help relative inline-flex shrink-0"
+        data-dismissed={tooltipDismissed}
+        data-open={open}
+        onMouseEnter={() => setTooltipDismissed(false)}
       >
-        How risk is calculated
-      </button>
+        <button
+          ref={trigger}
+          aria-label="How risk is calculated"
+          aria-describedby="risk-help-tooltip"
+          onFocus={() => setTooltipDismissed(false)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setTooltipDismissed(true);
+          }}
+          type="button"
+          onClick={() => setOpen(true)}
+          className="min-h-11 min-w-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-slate-700"
+        >
+          <span className="hidden sm:inline">How risk is calculated</span>
+          <span aria-hidden="true" className="sm:hidden">
+            ?
+          </span>
+        </button>
+        <span
+          id="risk-help-tooltip"
+          role="tooltip"
+          className="risk-help-tooltip absolute right-0 top-full z-50 w-64 rounded-lg bg-slate-900 p-3 text-xs leading-5 text-white shadow-lg"
+        >
+          View weather thresholds and cargo-weight rules.
+        </span>
+      </span>
       <dialog
         ref={dialog}
         aria-labelledby="risk-rules-title"

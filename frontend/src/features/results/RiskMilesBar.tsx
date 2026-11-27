@@ -18,7 +18,7 @@ export default function RiskMilesBar({
   return (
     <div className="relative mt-3">
       <div
-        className="flex h-11 items-center rounded-lg focus-within:ring-2 focus-within:ring-blue-600"
+        className="flex h-11 items-center rounded-lg focus-within:ring-2 focus-within:ring-slate-600"
         role="group"
         aria-label="Risk distances in miles"
       >
@@ -37,6 +37,7 @@ export default function RiskMilesBar({
             onClick={() => setFocused(level)}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
+                if (active) event.stopPropagation();
                 setFocused(null);
                 setHovered(null);
               }

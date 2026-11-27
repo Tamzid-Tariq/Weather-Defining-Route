@@ -1,3 +1,5 @@
+import { openDetails } from './planner';
+import { fillTrip } from './planner';
 import { test, expect } from './fixtures';
 import fixture from '../../contracts/route-analysis.json' with { type: 'json' };
 
@@ -43,12 +45,8 @@ test('renders 200 forecast areas, inspects a checkpoint and explores all 49 hour
   page.on('request', (request) => {
     if (request.url().includes('/api/v1/route-analyses')) analyses++;
   });
-  await page.goto('/');
-  await page.getByRole('combobox', { name: 'Origin' }).fill('Chi');
-  await page.getByRole('option', { name: 'Chicago, IL, USA' }).click();
-  await page.getByRole('combobox', { name: 'Destination' }).fill('Det');
-  await page.getByRole('option', { name: 'Detroit, MI, USA' }).click();
-  await page.getByLabel('Cargo weight (lb)').fill('0');
+  await page.goto('/#plan');
+  await fillTrip(page);
   await page.getByRole('button', { name: 'Analyze routes', exact: true }).click();
   const map = page.getByRole('region', { name: 'All route alternatives on a map' });
   const canvas = map.locator('canvas');
@@ -75,10 +73,11 @@ test('renders 200 forecast areas, inspects a checkpoint and explores all 49 hour
     .locator('.maplibregl-popup')
     .getByRole('button', { name: 'Close checkpoint details' })
     .click();
-  const recommendation = page.getByRole('region', {
-    name: 'Weather recommendation and risk distances',
-  });
-  const before = await recommendation.innerText();
+  await openDetails(page);
+  const recommendation = page.locator(
+    'section[aria-label="Weather recommendation and risk distances"]',
+  );
+  const before = await recommendation.textContent();
   await page.getByRole('button', { name: 'Forecast heatmap', exact: true }).click();
   await expect
     .poll(async () => Number(await canvas.getAttribute('data-rendered-cell-count')))
@@ -102,7 +101,7 @@ test('renders 200 forecast areas, inspects a checkpoint and explores all 49 hour
   }
   await expect(slider).toHaveValue('48');
   await expect(slider).toHaveAttribute('aria-valuetext', /\+48 hours/);
-  await expect(recommendation).toHaveText(before, { useInnerText: true });
+  await expect(recommendation).toHaveText(before ?? '');
   expect(analyses).toBe(1);
   expect(await canvas.getAttribute('data-trip-source-updates')).toBe(sources.trip);
   expect(await canvas.getAttribute('data-forecast-source-updates')).toBe(sources.grid);
@@ -125,7 +124,7 @@ test('renders 200 forecast areas, inspects a checkpoint and explores all 49 hour
     path: testInfo.outputPath('forecast-48.png'),
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'Trip risk (at ETA)', exact: true }).click();
+  await page.getByRole('button', { name: 'Trip risk', exact: true }).click();
   await expect(slider).toHaveCount(0);
   await page.getByRole('button', { name: 'Forecast heatmap', exact: true }).click();
   await expect(slider).toHaveValue('48');

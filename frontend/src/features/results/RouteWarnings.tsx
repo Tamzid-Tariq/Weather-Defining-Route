@@ -44,7 +44,7 @@ export default function RouteWarnings({ preview }: { preview: RoutePreview }) {
           <div
             key={route + code}
             role="status"
-            className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950"
+            className="flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-950"
           >
             <p className="min-w-0 flex-1">
               {route}
@@ -53,7 +53,7 @@ export default function RouteWarnings({ preview }: { preview: RoutePreview }) {
             <button
               type="button"
               aria-label={`Dismiss warning: ${route}${code}`}
-              className="min-h-11 min-w-11 shrink-0 rounded-lg border border-amber-800 px-2 text-xs focus-visible:ring-2 focus-visible:ring-amber-900"
+              className="min-h-11 min-w-11 shrink-0 rounded-lg border border-slate-800 px-2 text-xs focus-visible:ring-2 focus-visible:ring-slate-900"
               onClick={() => setDismissed({ preview, keys: [...hidden, route + code] })}
             >
               Dismiss
