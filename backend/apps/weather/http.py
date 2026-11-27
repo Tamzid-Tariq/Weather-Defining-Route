@@ -2,7 +2,9 @@
 
 import http.client
 import json
+import os
 import time
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
@@ -12,6 +14,7 @@ from apps.routing.tomtom import (
     ProviderTimeout,
     ProviderUnavailable,
 )
+from config.provider_limits import configured_limit, reserve_daily
 
 
 class WeatherHTTP:
@@ -19,6 +22,18 @@ class WeatherHTTP:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise ProviderTimeout()
+        if os.environ.get("PROVIDER_MODE") == "live":
+            options = dict(params)
+            try:
+                count = len(options["latitude"].split(","))
+                start = datetime.fromisoformat(options["start_hour"])
+                end = datetime.fromisoformat(options["end_hour"])
+                units = count * max(1, (end.date() - start.date()).days + 1)
+            except (KeyError, ValueError):
+                raise ProviderBadResponse("Invalid bounded weather request.") from None
+            reserve_daily(
+                "open-meteo", units, configured_limit("WEATHER_DAILY_UNIT_LIMIT", 5000)
+            )
         connection = http.client.HTTPSConnection(
             "api.open-meteo.com", timeout=min(8, remaining)
         )

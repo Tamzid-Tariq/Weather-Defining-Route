@@ -53,8 +53,17 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="mx-auto w-full max-w-7xl px-6 py-6 text-xs text-slate-500 sm:px-10">
-        Weather-aware truck routing · Development preview
+      <footer className="mx-auto w-full max-w-7xl space-y-2 px-6 py-6 text-xs text-slate-700 sm:px-10">
+        <p>Assessment demo — not for navigation or dispatch decisions.</p>
+        <p className="leading-6 [&_a]:underline [&_a]:underline-offset-2">
+          Routing and search © <a href="https://www.tomtom.com/">TomTom</a>
+          {' · '}Weather data by <a href="https://open-meteo.com/">Open-Meteo</a>
+          {' · '}Tiles by <a href="https://openfreemap.org/">OpenFreeMap</a>
+          {' · '}Map ©{' '}
+          <a href="https://www.openstreetmap.org/copyright">
+            OpenStreetMap contributors
+          </a>
+        </p>
       </footer>
     </div>
   );
