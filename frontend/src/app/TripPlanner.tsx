@@ -30,6 +30,7 @@ interface FormState {
   preview: RoutePreview | null;
   pending: boolean;
   error: string | null;
+  errorCode: string | null;
   requestAction: 'analysis' | 'preview';
   requestId: string | null;
   serverErrors: Record<string, unknown>;
@@ -47,6 +48,7 @@ type Action =
   | {
       type: 'failure';
       message: string;
+      code: string | null;
       details: Record<string, unknown>;
       version: number;
       requestId: string | null;
@@ -62,6 +64,7 @@ function reducer(state: FormState, action: Action): FormState {
     return {
       ...state,
       [action.field]: action.place,
+      errorCode: null,
       version: state.version + 1,
       serverErrors: {},
     };
@@ -70,6 +73,7 @@ function reducer(state: FormState, action: Action): FormState {
       ...state,
       origin: state.destination,
       destination: state.origin,
+      errorCode: null,
       version: state.version + 1,
       serverErrors: {},
     };
@@ -78,6 +82,7 @@ function reducer(state: FormState, action: Action): FormState {
       ...state,
       pending: true,
       error: null,
+      errorCode: null,
       requestId: null,
       requestAction: action.requestAction,
       serverErrors: {},
@@ -98,6 +103,7 @@ function reducer(state: FormState, action: Action): FormState {
           ? action.message
           : 'The earlier request failed after the trip was edited. Submit your updated trip to try again.',
       serverErrors: action.version === state.version ? action.details : {},
+      errorCode: action.version === state.version ? action.code : null,
       requestId: action.requestId,
     };
   if (action.type === 'cargo-focus') {
@@ -114,6 +120,7 @@ function reducer(state: FormState, action: Action): FormState {
     return {
       ...state,
       version: state.version + 1,
+      errorCode: null,
       serverErrors: {},
       checkedAtMs: action.nowMs,
       values: {
@@ -184,6 +191,7 @@ export default function TripPlanner({
       preview: null,
       pending: false,
       error: null,
+      errorCode: null,
       requestAction: 'analysis',
       requestId: null,
       serverErrors: {},
@@ -221,12 +229,12 @@ export default function TripPlanner({
       dispatch({ type: 'cancel' });
     }
     if (view === 'plan' && state.preview) setStep(5);
-    if (view === 'results' && !state.preview && !state.pending) {
+    if (view === 'results' && !state.preview && !state.pending && !state.error) {
       setLocalView('plan');
       onNavigate?.('plan', true);
     }
-  }, [view, onNavigate, state.preview, state.pending]);
-  const submitPreview = (assessWeather = false) => {
+  }, [view, onNavigate, state.preview, state.pending, state.error]);
+  const submitPreview = (assessWeather = false, retryInterval?: 25 | 50) => {
     const now = getNow();
     dispatch({ type: 'validate', nowMs: now.getTime() });
     const checked = validateDeparture(
@@ -246,6 +254,17 @@ export default function TripPlanner({
       state.pending
     )
       return;
+    const intervalChanged =
+      retryInterval !== undefined &&
+      retryInterval !== Number(state.values.checkpointInterval);
+    const requestVersion = state.version + (intervalChanged ? 1 : 0);
+    if (intervalChanged)
+      dispatch({
+        type: 'change',
+        field: 'checkpointInterval',
+        value: String(retryInterval),
+        nowMs: now.getTime(),
+      });
     activeRequest.current?.abort();
     const controller = new AbortController();
     activeRequest.current = controller;
@@ -259,13 +278,14 @@ export default function TripPlanner({
       },
       departure_time: checked.departure.iso,
       load_weight_lb: cargo,
-      checkpoint_interval_miles: Number(state.values.checkpointInterval),
+      checkpoint_interval_miles:
+        retryInterval ?? Number(state.values.checkpointInterval),
     };
     setSubmittedTrip(trip);
     void (assessWeather ? analyzeRoutes : previewRoutes)(trip, controller.signal)
       .then((preview) => {
         if (!controller.signal.aborted && activeRequest.current === controller)
-          dispatch({ type: 'success', preview, version: state.version });
+          dispatch({ type: 'success', preview, version: requestVersion });
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted && activeRequest.current === controller)
@@ -276,7 +296,8 @@ export default function TripPlanner({
                 ? error.message
                 : 'Preview failed. Please try again.',
             details: error instanceof ApiError ? error.details : {},
-            version: state.version,
+            code: error instanceof ApiError ? error.code : null,
+            version: requestVersion,
             requestId: error instanceof ApiError ? error.requestId : null,
           });
       })
@@ -305,17 +326,47 @@ export default function TripPlanner({
           Review field errors
         </button>
       )}
-      <button
-        type="button"
-        disabled={!valid || state.pending}
-        className="secondary-action mt-2"
-        onClick={() => submitPreview(state.requestAction === 'analysis')}
-      >
-        Try again:{' '}
-        {state.requestAction === 'analysis'
-          ? 'Analyze routes'
-          : 'Preview routes & ETAs'}
-      </button>
+      {state.errorCode === 'WEATHER_BUDGET_EXCEEDED' ? (
+        <>
+          <p className="mt-2">
+            {Number(state.values.checkpointInterval) < 50
+              ? 'A larger interval uses fewer weather checkpoints. Choose one to update your trip and retry. It may still exceed the budget.'
+              : 'This trip exceeds the weather budget even at 50 mi. Review your trip and choose a closer destination.'}
+          </p>
+          <div className="flex flex-wrap gap-2 mt-2">
+            {([25, 50] as const)
+              .filter((interval) => interval > Number(state.values.checkpointInterval))
+              .map((interval) => (
+                <button
+                  key={interval}
+                  type="button"
+                  disabled={!valid || state.pending}
+                  className="secondary-action"
+                  onClick={() =>
+                    submitPreview(state.requestAction === 'analysis', interval)
+                  }
+                >
+                  Retry with {interval} mi
+                </button>
+              ))}
+            <button type="button" className="secondary-action" onClick={review}>
+              Review trip options
+            </button>
+          </div>
+        </>
+      ) : (
+        <button
+          type="button"
+          disabled={!valid || state.pending}
+          className="secondary-action mt-2"
+          onClick={() => submitPreview(state.requestAction === 'analysis')}
+        >
+          Try again:{' '}
+          {state.requestAction === 'analysis'
+            ? 'Analyze routes'
+            : 'Preview routes & ETAs'}
+        </button>
+      )}
     </div>
   );
   if (view === 'landing') return null;
