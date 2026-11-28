@@ -1,3 +1,19 @@
+## Documentation publication authorized (2026-11-28)
+
+The owner explicitly requested publishing any remaining changes to GitHub and Vercel. Fetch confirmed deployment/vercel-assessment matches origin at 53d1230; the only unpublished files are README.md and its existing progress record. The current production alias still points to the previously published UI deployment dpl_FwsdYmRrE4mzmu1ohQta7Y1YWG8s. Scope is documentation publication only; no application, specification, feature-state, environment, provider, dependency or billing changes.
+
+Fresh `C:/msys64/usr/bin/make.exe verify PYTHON=.venv/Scripts/python.exe` exited 0: 420 backend, 162 frontend, 14 harness and 40 browser tests passed (636 total), plus lint, formatting, type checks, Django checks, production build and credential scanning. Browser stage completed in 3.4 minutes; the existing lazy-map bundle advisory remains. Evidence: ignored backend/.cache/publish-20261128-verify.log and frontend/test-results/e2e-results.json. Deployment preflight confirmed active Hobby plan and a 193-file upload manifest excluding credentials, local runtimes, caches and generated outputs.
+
+Publish these reviewed documentation files on the existing branch, then deploy the exact commit to the existing Vercel project as a production candidate with domain assignment skipped. Check health and static UI assets before promotion to https://weather-defining-route.vercel.app. Deployment outcome and exact revision are recorded in ignored publish-20261128 evidence and the session handoff after execution; this preflight entry does not claim deployment success. No new live provider calls or architectural decisions. Formal F026 acceptance and the recorded walkthrough remain owner review items.
+
+## Reviewer README prepared for F026 (2026-11-28)
+
+The owner approved preparing the root README while formal F026 acceptance is pending. Added `README.md` with the hosted and deployed source links, a reproducible Chicago–Detroit mock trip, pinned setup and verification commands, the analysis and forecast flow, known limits, and a six-minute walkthrough outline. The hosted example cites one recorded analysis and the local example labels the synthetic data.
+
+Baseline and post-edit `C:/msys64/usr/bin/make.exe verify PYTHON=.venv/Scripts/python.exe` both exited 0. Each run passed 420 backend, 162 frontend, 14 harness, and 40 browser tests, plus lint, formatting, type checks, Django checks, the production build, and the credential scan. The post-edit browser report is `frontend/test-results/e2e-results.json` (ignored). A separate Django test-client check exercised the exact README mock trip with a departure one hour ahead, 0 lb of cargo, and 50-mile spacing. It returned HTTP 200, three routes, 49 forecast hours, and an eligible recommendation. Checked all seven repository-relative README links and their heading anchors. The existing lazy-map bundle size advisory remains.
+
+The changes are limited to `README.md` and this record. F026 acceptance remains pending owner review, its recorded dependency, evaluator repository access, and the recorded Loom walkthrough. The README is ready for review on `deployment/vercel-assessment`.
+
 ## UI publication authorized: verified source and GitHub/Vercel handoff (2026-11-27)
 
 Owner explicitly instructed committing/pushing the reviewed UI with the exact message "Made the UI more user-interactive", then deploying it to the existing Vercel website. Scope: the previously approved presentation/navigation changes, their tests, UI specification revision, 300-second overall suite cap and progress records. Existing deployment branch: deployment/vercel-assessment; origin: Tamzid-Tariq/Weather-Defining-Route. Fetch confirmed no divergence before the commit. Main, repository visibility, runtime environment/secrets, dependencies, API/risk/ranking and hosting configuration are unchanged.
