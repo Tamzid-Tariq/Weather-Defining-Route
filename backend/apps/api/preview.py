@@ -21,9 +21,13 @@ from apps.api.trip import TripSerializer
 from apps.geo.geometry import TooManyCheckpoints
 from apps.routing.http import routing_deadline
 from apps.routing.tomtom import (
+    HostedResponseTooLarge,
+    ProviderAccessRejected,
     ProviderBadResponse,
+    ProviderHTTPError,
     ProviderNotConfigured,
     ProviderQuotaExhausted,
+    ProviderResponseTooLarge,
     ProviderTimeout,
     ProviderUnavailable,
 )
@@ -58,6 +62,45 @@ class ProviderView(APIView):
     parser_classes = [JSONParser]
     provider_name = "ROUTING"
 
+    def dispatch(self, request, *args, **kwargs):
+        self._request_started = time.monotonic()
+        return super().dispatch(request, *args, **kwargs)
+
+    def provider_failure(self, exc: Exception) -> Response:
+        response = error(
+            f"{self.provider_name}_PROVIDER_ERROR",
+            "Routing/search is unavailable. Please try again.",
+            502,
+        )
+        category = "unavailable"
+        for failure_type, code in (
+            (HostedResponseTooLarge, "hosted_response_limit"),
+            (ProviderResponseTooLarge, "provider_response_limit"),
+            (ProviderAccessRejected, "access_rejected"),
+            (ProviderHTTPError, "http_error"),
+            (ProviderTimeout, "timeout"),
+            (ProviderBadResponse, "invalid_response"),
+        ):
+            if isinstance(exc, failure_type):
+                category = code
+                break
+        status = exc.status_code if isinstance(exc, ProviderHTTPError) else None
+        safe_status = status if type(status) is int and 100 <= status <= 599 else "none"
+        now = time.monotonic()
+        elapsed_ms = max(
+            0, round((now - getattr(self, "_request_started", now)) * 1000)
+        )
+        logging.getLogger(__name__).warning(
+            "provider_request_failed request_id=%s provider=%s category=%s "
+            "elapsed_ms=%s upstream_status=%s",
+            response.data["request_id"],
+            self.provider_name,
+            category,
+            elapsed_ms,
+            safe_status,
+        )
+        return response
+
     def handle_exception(self, exc):
         if isinstance(exc, WeatherBudgetExceeded):
             return error(
@@ -79,11 +122,7 @@ class ProviderView(APIView):
                 response["Retry-After"] = str(exc.retry_after)
             return response
         if isinstance(exc, (ProviderBadResponse, ProviderTimeout, ProviderUnavailable)):
-            return error(
-                f"{self.provider_name}_PROVIDER_ERROR",
-                "Routing/search is unavailable. Please try again.",
-                502,
-            )
+            return self.provider_failure(exc)
         if isinstance(exc, TooManyCheckpoints):
             return error(
                 "TOO_MANY_CHECKPOINTS",

@@ -13,6 +13,14 @@ class ProviderBadResponse(Exception):
     pass
 
 
+class ProviderResponseTooLarge(ProviderBadResponse):
+    pass
+
+
+class HostedResponseTooLarge(ProviderBadResponse):
+    pass
+
+
 class ProviderTimeout(Exception):
     pass
 
@@ -24,6 +32,16 @@ class ProviderQuotaExhausted(Exception):
 
 
 class ProviderUnavailable(Exception):
+    pass
+
+
+class ProviderHTTPError(ProviderUnavailable):
+    def __init__(self, status_code: int | None = None):
+        super().__init__()
+        self.status_code = status_code
+
+
+class ProviderAccessRejected(ProviderHTTPError):
     pass
 
 
