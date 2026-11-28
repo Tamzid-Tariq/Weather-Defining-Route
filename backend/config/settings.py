@@ -41,6 +41,23 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 # There are no models, sessions, user accounts, or trip persistence in v1.
 DATABASES = {}
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "request-throttles",
+    },
+    "provider_limits": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "provider-daily-reservations",
+        "OPTIONS": {"MAX_ENTRIES": 32},
+    },
+    "weather": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "normalized-open-meteo-forecasts",
+        "TIMEOUT": 1800,
+        "OPTIONS": {"MAX_ENTRIES": 1200},
+    },
+}
 USE_TZ = True
 TIME_ZONE = "UTC"
 LANGUAGE_CODE = "en-us"

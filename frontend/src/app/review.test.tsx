@@ -32,10 +32,15 @@ function prepare() {
     <TripPlanner getNow={() => new Date('2026-11-26T12:00:00Z')} timeZone="UTC" />,
   );
   fireEvent.click(screen.getByText('Origin'));
+  fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
   fireEvent.click(screen.getByText('Destination'));
+  fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
   fireEvent.change(screen.getByLabelText('Cargo weight (lb)'), {
     target: { value: '100' },
   });
+  fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
 }
 const failure = () =>
   new Response(
@@ -74,6 +79,8 @@ it('never attaches late field errors to the edited form', async () => {
   );
   prepare();
   fireEvent.click(screen.getByRole('button', { name: 'Analyze routes' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit trip' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Cargo weight (lb)' }));
   fireEvent.change(screen.getByLabelText('Cargo weight (lb)'), {
     target: { value: '200' },
   });
@@ -83,8 +90,8 @@ it('never attaches late field errors to the edited form', async () => {
     screen.getByLabelText('Cargo weight (lb)').getAttribute('aria-invalid'),
   ).not.toBe('true');
   expect(
-    screen.getByText(/earlier request failed after the trip was edited/),
-  ).toBeDefined();
+    screen.queryByText(/earlier request failed after the trip was edited/),
+  ).toBeNull();
 });
 it('aborts on unmount and ignores the eventual failure', async () => {
   let reject!: (error: Error) => void;

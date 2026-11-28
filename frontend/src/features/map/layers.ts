@@ -3,7 +3,8 @@ import type { LineLayerSpecification } from 'maplibre-gl';
 import type { PreviewRoute } from '../../api/preview';
 import { riskMetadata } from '../../domain/risk';
 
-export const routeColors = ['#2563EB', '#7C3AED', '#475569'];
+import { routeColors } from '../../domain/routeIdentity';
+export { routeColors } from '../../domain/routeIdentity';
 export const riskZoneLayers: LineLayerSpecification[] = [
   {
     id: 'risk-zones',

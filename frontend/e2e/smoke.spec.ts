@@ -3,15 +3,16 @@ import { test, expect, stylePath } from './fixtures';
 test('production preview renders without external requests or overflow', async ({
   page,
 }, testInfo) => {
-  await page.goto('/');
+  await page.goto('/#plan');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Plan with the forecast in view.' }),
+    page.getByRole('heading', { level: 1, name: 'Weather-aware truck routing' }),
   ).toBeVisible();
   await expect(page.getByRole('main')).toContainText('No trip has been analyzed.');
-  await expect(page.getByRole('main')).toContainText(
-    'No live routing or weather services are connected.',
-  );
-  await expect(page.getByRole('banner')).toContainText('Development preview');
+  await expect(page.getByRole('main')).toContainText('Where are you starting?');
+  await expect(page.getByText('Development preview', { exact: true })).toHaveCount(0);
+  expect(
+    await page.getByRole('banner').evaluate((el) => el.getBoundingClientRect().height),
+  ).toBe(56);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

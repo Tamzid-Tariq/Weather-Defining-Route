@@ -1,5 +1,6 @@
 """Preflight all uncached locations and retry reservations before weather I/O."""
 
+import os
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -13,6 +14,7 @@ from apps.routing.tomtom import (
 )
 from apps.weather.forecast import Forecast, normalize_batch
 from apps.weather.http import WeatherHTTP
+from config.weather_cache import WeatherCache
 
 
 class WeatherBudgetExceeded(ValueError):
@@ -47,6 +49,9 @@ class WeatherBudget:
 class OpenMeteo:
     def __init__(self, transport: WeatherHTTP, budget: WeatherBudget):
         self.transport, self.budget = transport, budget
+        self.cache = (
+            WeatherCache() if os.environ.get("WEATHER_CACHE_ENABLED") == "1" else None
+        )
 
     def get_hourly(
         self, points: tuple[Coord, ...], start: datetime, end: datetime, deadline: float
@@ -55,9 +60,16 @@ class OpenMeteo:
             if time.monotonic() >= deadline:
                 raise ProviderTimeout()
 
-        unique = tuple(dict.fromkeys(points))
-        if len(unique) > 1000:
+        all_points = tuple(dict.fromkeys(points))
+        if len(all_points) > 1000:
             raise WeatherBudgetExceeded()
+        result = {}
+        if self.cache and time.monotonic() < deadline:
+            for point in all_points:
+                cached = self.cache.get(point, start, end)
+                if cached is not None:
+                    result[point] = cached
+        unique = tuple(point for point in all_points if point not in result)
         chunks = tuple(
             unique[i : i + self.budget.chunk_size]
             for i in range(0, len(unique), self.budget.chunk_size)
@@ -70,7 +82,6 @@ class OpenMeteo:
             or len(unique) * days * 2 > self.budget.max_billable_units
         ):
             raise WeatherBudgetExceeded("Choose a larger interval or shorter trip.")
-        result = {}
         quota_exhausted = False
         for chunk in chunks:
             params = (
@@ -93,6 +104,9 @@ class OpenMeteo:
                         normalized = normalize_batch(payload, chunk, check=check)
                         check()
                         result.update(normalized)
+                        if self.cache:
+                            for point, forecast in normalized.items():
+                                self.cache.set(point, start, end, forecast)
                         break
                     except ProviderQuotaExhausted:
                         quota_exhausted, failure = True, "QUOTA_EXHAUSTED"

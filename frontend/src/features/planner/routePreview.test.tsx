@@ -91,18 +91,20 @@ describe('route preview boundaries', () => {
 describe('incremental planner', () => {
   it('offers exactly three accessible intervals and defaults to 25 miles', () => {
     render(<TripPlanner getNow={now} timeZone="UTC" />);
-    expect(screen.getAllByRole('radio')).toHaveLength(3);
+    expect(screen.getAllByRole('radio', { hidden: true })).toHaveLength(3);
     expect(
-      (screen.getByRole('radio', { name: '25 mi' }) as HTMLInputElement).checked,
+      (screen.getByRole('radio', { name: '25 mi', hidden: true }) as HTMLInputElement)
+        .checked,
     ).toBe(true);
-    fireEvent.click(screen.getByRole('radio', { name: '10 mi' }));
+    fireEvent.click(screen.getByRole('radio', { name: '10 mi', hidden: true }));
     expect(
-      (screen.getByRole('radio', { name: '10 mi' }) as HTMLInputElement).checked,
+      (screen.getByRole('radio', { name: '10 mi', hidden: true }) as HTMLInputElement)
+        .checked,
     ).toBe(true);
     expect(
       (
         screen.getByRole('button', {
-          name: 'Preview routes & ETAs',
+          name: /^Continue/,
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -209,15 +211,21 @@ describe('incremental planner', () => {
       target: { value: 'Chi' },
     });
     fireEvent.click(await screen.findByRole('option', { name: origin.label }));
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Destination' }), {
       target: { value: 'Det' },
     });
     fireEvent.click(await screen.findByRole('option', { name: destination.label }));
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
     fireEvent.change(screen.getByLabelText('Cargo weight (lb)'), {
       target: { value: '35000' },
     });
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
     fireEvent.click(screen.getByRole('radio', { name: '50 mi' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Preview routes & ETAs' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Details' }));
     await screen.findByRole('heading', { name: 'Routes & checkpoint ETAs' });
     const post = fetch.mock.calls.find(([url]) => url === '/api/v1/route-previews');
     expect(post).toBeDefined();
@@ -230,7 +238,10 @@ describe('incremental planner', () => {
     fireEvent.click(screen.getByRole('button', { name: /Route B/ }));
     expect(screen.getByRole('table').textContent).toContain('Route B');
     const calls = fetch.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Edit trip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Checkpoint interval' }));
     fireEvent.click(screen.getByRole('radio', { name: '10 mi' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Continue/ }));
     await screen.findByText(/Out of date/);
     expect(fetch.mock.calls.length).toBe(calls);
     fetch.mockResolvedValueOnce(

@@ -1,3 +1,5 @@
+import { openDetails } from './planner';
+import { fillTrip } from './planner';
 import type { BrowserContext, Page, TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './fixtures';
@@ -14,15 +16,10 @@ async function prepare(
   await context.setExtraHTTPHeaders({
     'X-Forwarded-For': `192.0.2.${ip + (info.project.name === 'mobile' ? 20 : 0)}`,
   });
-  await page.goto('/');
-  await page.getByRole('combobox', { name: 'Origin' }).fill('Chi');
-  await page.getByRole('option', { name: 'Chicago, IL, USA' }).click();
-  await page.getByRole('combobox', { name: 'Destination' }).fill('Det');
-  await page.getByRole('option', { name: 'Detroit, MI, USA' }).click();
-  await page
-    .getByLabel('Departure date and time')
-    .fill(new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 16));
-  await page.getByLabel('Cargo weight (lb)').fill('0');
+  await page.goto('/#plan');
+  await fillTrip(page, {
+    departure: new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 16),
+  });
 }
 
 const canvasFor = (page: Page) =>
@@ -55,27 +52,43 @@ test('complete trip uses the real mock API, keyboard risk values and local forec
   ).toBe(true);
   const canvas = canvasFor(page);
   await expect(canvas).toHaveAttribute('data-rendered-route-count', '3');
-  const summary = page.getByRole('region', {
-    name: 'Weather recommendation and risk distances',
-  });
+  await openDetails(page);
+  const summary = page.locator(
+    'section[aria-label="Weather recommendation and risk distances"]',
+  );
   const card = summary.getByRole('article').first();
   const riskValue = card.getByRole('button', { name: /^Low: .* miles$/ });
   await riskValue.focus();
   await expect(card.getByRole('tooltip')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(card.getByRole('tooltip')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close details', exact: true }).click();
   await page.getByRole('button', { name: /Route B/ }).click();
+  await openDetails(page);
   await expect(canvas).toHaveAttribute('data-selected-route', 'route-1');
   await page.getByRole('button', { name: 'Inspect checkpoint 1', exact: true }).click();
   await expect(page.locator('.maplibregl-popup')).toContainText('Checkpoint 1');
   await expect(page.locator('.maplibregl-popup')).toContainText('ETA:');
+  await expect(page.locator('.maplibregl-popup-close-button')).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page
+        .getByRole('button', { name: 'Close details', exact: true })
+        .evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return el.contains(
+            document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+          );
+        }),
+    )
+    .toBe(true);
   await page
     .locator('.maplibregl-popup')
     .getByRole('button', { name: 'Close checkpoint details' })
     .click();
   await page.mouse.move(0, 0);
   await page.getByRole('heading', { name: 'Weather recommendation' }).focus();
-  const recommended = await summary.innerText();
+  const recommended = await summary.textContent();
   await page.getByRole('button', { name: 'Forecast heatmap', exact: true }).click();
   await expect
     .poll(async () => Number(await canvas.getAttribute('data-rendered-cell-count')))
@@ -84,7 +97,7 @@ test('complete trip uses the real mock API, keyboard risk values and local forec
   await expect(canvas).toHaveAttribute('data-forecast-hour', '48');
   await page.getByRole('slider').press('Home');
   await expect(canvas).toHaveAttribute('data-forecast-hour', '0');
-  await expect(summary).toHaveText(recommended, { useInnerText: true });
+  await expect(summary).toHaveText(recommended ?? '');
   expect(analyses).toBe(1);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -185,21 +198,39 @@ test('loading, unknown, no-travel, zero/fewer routes and partial-grid cases stay
     await route.fulfill({ json: payload });
   });
   await prepare(page, context, info, 101);
-  const analyze = () =>
-    page.getByRole('button', { name: 'Analyze routes', exact: true }).click();
-  await analyze();
+  const analyze = async (waitForResult = true) => {
+    if (new URL(page.url()).hash === '#results')
+      await page.getByRole('button', { name: 'Edit trip', exact: true }).click();
+    const response = waitForResult
+      ? page.waitForResponse((item) => item.url().endsWith('/api/v1/route-analyses'))
+      : null;
+    await page.getByRole('button', { name: 'Analyze routes', exact: true }).click();
+    if (response) {
+      await response;
+      await expect(page.locator('.results-screen')).toHaveAttribute(
+        'data-pending',
+        'false',
+      );
+    }
+  };
+  await analyze(false);
   await expect(
     page.getByRole('region', { name: 'Loading route results' }),
   ).toHaveAttribute('aria-busy', 'true');
   await expect(
-    page.getByRole('button', { name: 'Working…', exact: true }),
-  ).toBeDisabled();
+    page.getByRole('heading', { name: 'Analyzing routes…', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('form')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Analyze routes', exact: true }),
+  ).toHaveCount(0);
   release();
   const canvas = canvasFor(page);
   await expect(canvas).toHaveAttribute('data-rendered-route-count', '3');
   await expect(
     page.getByRole('button', { name: 'Show recommended route on map' }),
   ).toHaveCount(0);
+  await openDetails(page);
   await expect(
     page.getByText(/Incomplete ETA weather prevents assessment/),
   ).toBeVisible();
@@ -225,6 +256,7 @@ test('loading, unknown, no-travel, zero/fewer routes and partial-grid cases stay
 
   payload = unavailable('no_travel');
   await analyze();
+  await openDetails(page);
   await expect(page.getByText(/Every route has a No Travel condition/)).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Show recommended route on map' }),
@@ -275,6 +307,7 @@ test('loading, unknown, no-travel, zero/fewer routes and partial-grid cases stay
     ],
   };
   await analyze();
+  await openDetails(page);
   await expect(page.getByText(/is the only eligible route/)).toBeVisible();
   await expect(canvas).toHaveAttribute('data-rendered-route-count', '1');
   await expect(page.getByRole('region', { name: 'Analysis warnings' })).toContainText(
@@ -298,6 +331,7 @@ test('loading, unknown, no-travel, zero/fewer routes and partial-grid cases stay
     ],
   };
   await analyze();
+  await openDetails(page);
   await expect(
     page.getByRole('button', { name: 'Show recommended route on map' }),
   ).toBeVisible();

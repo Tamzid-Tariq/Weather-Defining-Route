@@ -4,6 +4,8 @@ import type { DepartureChoice, TripDetailsValues } from './tripDetails';
 export type TripField = keyof TripDetailsValues;
 
 interface Props {
+  fieldsOnly?: boolean;
+  activeStep?: number;
   locations?: ReactNode;
   previewAction?: ReactNode;
   assessmentAction?: ReactNode;
@@ -19,9 +21,11 @@ interface Props {
 }
 
 const inputClass =
-  'mt-2 min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 shadow-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 aria-invalid:border-red-600 aria-invalid:focus:ring-red-100';
+  'mt-2 min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 shadow-xs outline-none focus:border-slate-700 focus:ring-2 focus:ring-slate-200 aria-invalid:border-slate-600 aria-invalid:focus:ring-slate-100';
 
 export default function TripDetailsForm({
+  fieldsOnly = false,
+  activeStep,
   locations,
   previewAction,
   assessmentAction,
@@ -40,29 +44,38 @@ export default function TripDetailsForm({
   const cargoId = `${id}-cargo`;
   const offsetId = `${id}-offset`;
   const offset = values.utcOffset || (choices.length === 1 ? choices[0].offset : '');
+  const Root = fieldsOnly ? 'div' : 'form';
 
   return (
-    <form
-      aria-labelledby={`${id}-title`}
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        onValidate();
-      }}
+    <Root
+      aria-labelledby={fieldsOnly ? undefined : `${id}-title`}
+      noValidate={!fieldsOnly || undefined}
+      onSubmit={
+        fieldsOnly
+          ? undefined
+          : (event) => {
+              event.preventDefault();
+              onValidate();
+            }
+      }
     >
-      <p className="mb-4 inline-flex rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800">
-        Planning workspace
-      </p>
-      <h2 id={`${id}-title`} className="text-xl font-semibold tracking-tight">
-        Trip details
-      </h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">
-        Choose your departure, cargo weight and checkpoint spacing.
-      </p>
+      {!fieldsOnly && (
+        <>
+          <p className="mb-4 inline-flex rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800">
+            Planning workspace
+          </p>
+          <h2 id={`${id}-title`} className="text-xl font-semibold tracking-tight">
+            Trip details
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            Choose your departure, cargo weight and checkpoint spacing.
+          </p>
+        </>
+      )}
 
       <div className="mt-6 space-y-5">
         {locations}
-        <div className="min-w-0">
+        <div className="min-w-0" hidden={fieldsOnly && activeStep !== 2}>
           <label htmlFor={departureId} className="text-sm font-medium text-slate-800">
             Departure date and time
           </label>
@@ -115,14 +128,14 @@ export default function TripDetailsForm({
             <p
               id={`${departureId}-error`}
               role="alert"
-              className="mt-2 text-sm leading-5 text-red-700"
+              className="mt-2 text-sm leading-5 text-slate-700"
             >
               {errors.departure}
             </p>
           )}
         </div>
 
-        <div>
+        <div hidden={fieldsOnly && activeStep !== 3}>
           <label htmlFor={cargoId} className="text-sm font-medium text-slate-800">
             Cargo weight (lb)
           </label>
@@ -137,7 +150,7 @@ export default function TripDetailsForm({
               placeholder="e.g. 35,000"
               value={values.cargoWeight}
               onChange={(event) => onChange('cargoWeight', event.target.value)}
-              onFocus={onCargoFocus}
+              onFocus={fieldsOnly ? undefined : onCargoFocus}
               onBlur={() => onBlur('cargoWeight')}
               aria-invalid={Boolean(errors.cargoWeight)}
               aria-describedby={`${cargoId}-help${errors.cargoWeight ? ` ${cargoId}-error` : ''}`}
@@ -157,13 +170,16 @@ export default function TripDetailsForm({
             <p
               id={`${cargoId}-error`}
               role="alert"
-              className="mt-2 text-sm leading-5 text-red-700"
+              className="mt-2 text-sm leading-5 text-slate-700"
             >
               {errors.cargoWeight}
             </p>
           )}
         </div>
-        <fieldset aria-describedby={`${id}-interval-help`}>
+        <fieldset
+          hidden={fieldsOnly && activeStep !== 4}
+          aria-describedby={`${id}-interval-help`}
+        >
           <legend className="text-sm font-medium text-slate-800">
             Checkpoint interval
           </legend>
@@ -180,7 +196,7 @@ export default function TripDetailsForm({
                   }
                   className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                 />
-                <span className="flex min-h-12 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-800 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-2">
+                <span className="flex min-h-12 items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 peer-checked:border-slate-700 peer-checked:bg-slate-100 peer-checked:text-slate-800 peer-focus-visible:ring-2 peer-focus-visible:ring-slate-600 peer-focus-visible:ring-offset-2">
                   {interval} mi
                 </span>
               </label>
@@ -195,22 +211,29 @@ export default function TripDetailsForm({
         </fieldset>
       </div>
 
-      {assessmentAction ?? (
-        <button
-          type="submit"
-          disabled
-          aria-describedby={`${id}-analysis-note`}
-          className="mt-6 min-h-12 w-full cursor-not-allowed rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-500"
-        >
-          Analyze routes
-        </button>
+      {!fieldsOnly && (
+        <>
+          {assessmentAction ?? (
+            <button
+              type="submit"
+              disabled
+              aria-describedby={`${id}-analysis-note`}
+              className="mt-6 min-h-12 w-full cursor-not-allowed rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-500"
+            >
+              Analyze routes
+            </button>
+          )}
+          <p
+            id={`${id}-analysis-note`}
+            className="mt-3 text-xs leading-5 text-slate-600"
+          >
+            {assessed
+              ? 'Weather assessed at checkpoint arrival times. Results are decision support, not a travel guarantee.'
+              : 'No trip has been analyzed. Use Analyze routes for ETA weather, or preview routes and ETAs only.'}
+          </p>
+          {previewAction}
+        </>
       )}
-      <p id={`${id}-analysis-note`} className="mt-3 text-xs leading-5 text-slate-600">
-        {assessed
-          ? 'Weather assessed at checkpoint arrival times. Results are decision support, not a travel guarantee.'
-          : 'No trip has been analyzed. Use Analyze routes for ETA weather, or preview routes and ETAs only.'}
-      </p>
-      {previewAction}
-    </form>
+    </Root>
   );
 }

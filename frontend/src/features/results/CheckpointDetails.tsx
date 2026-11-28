@@ -1,5 +1,6 @@
 import type { PreviewRoute } from '../../api/preview';
 import { riskMetadata } from '../../domain/risk';
+import { formatTripDate, formatTripTime } from '../../domain/presentation';
 
 export type Checkpoint = PreviewRoute['checkpoints'][number];
 const missingLabels = {
@@ -34,7 +35,10 @@ export default function CheckpointDetails({
       aria-label={`Checkpoint ${point.index} details`}
       className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-900"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose?.();
+        if (event.key === 'Escape' && onClose) {
+          event.stopPropagation();
+          onClose();
+        }
       }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -46,14 +50,15 @@ export default function CheckpointDetails({
             type="button"
             onClick={onClose}
             aria-label="Close checkpoint details"
-            className="min-h-11 min-w-11 rounded-lg border border-slate-300 px-2 focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="min-h-11 min-w-11 rounded-lg border border-slate-300 px-2 focus-visible:ring-2 focus-visible:ring-slate-600"
           >
             ×
           </button>
         )}
       </div>
-      <p className="mt-2">
-        ETA: {time(point.eta)} · {timeZone}
+      <p className="mt-2" title={`${time(point.eta)} · ${timeZone}`}>
+        ETA: {formatTripDate(point.eta, timeZone)} ·{' '}
+        {formatTripTime(point.eta, timeZone)}
       </p>
       {point.risk ? (
         <>
@@ -83,10 +88,10 @@ export default function CheckpointDetails({
                   <dt className="font-semibold capitalize">
                     {hazard} {hazard === 'wind' ? '(mph)' : '(in/hr)'}
                   </dt>
-                  <dd>
+                  <dd title={stamp ? `${time(stamp)} · ${timeZone}` : undefined}>
                     {value === null || value === undefined
                       ? `No data · ${reason ? missingLabels[reason] : 'Weather not returned'}`
-                      : `${value.toFixed(hazard === 'wind' ? 1 : 3)}${stamp ? ` · Sample ${time(stamp)}` : ''}`}
+                      : `${value.toFixed(hazard === 'wind' ? 1 : 3)}${stamp ? ` · Sample ${formatTripDate(stamp, timeZone) !== formatTripDate(point.eta, timeZone) ? formatTripDate(stamp, timeZone) + ' · ' : ''}${formatTripTime(stamp, timeZone)}` : ''}`}
                   </dd>
                 </div>
               );

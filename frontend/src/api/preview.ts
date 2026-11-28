@@ -144,6 +144,7 @@ export class ApiError extends Error {
     message: string,
     public details: JsonObject = {},
     public requestId: string | null = null,
+    public code: string | null = null,
   ) {
     super(message);
   }
@@ -166,6 +167,7 @@ export async function readApiBody(response: Response): Promise<unknown> {
         : 'The request failed. Please try again.') + wait,
       object(error.fields) ? error.fields : {},
       object(value) && typeof value.request_id === 'string' ? value.request_id : null,
+      typeof error.code === 'string' ? error.code : null,
     );
   }
   return value;

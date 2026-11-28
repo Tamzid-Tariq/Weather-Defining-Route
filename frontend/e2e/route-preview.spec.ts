@@ -1,3 +1,5 @@
+import { openDetails } from './planner';
+import { continueStep, editTrip } from './planner';
 import { test, expect } from './fixtures';
 
 test('real mock backend returns three routes, selected checkpoints and cumulative ETAs', async ({
@@ -7,17 +9,22 @@ test('real mock backend returns three routes, selected checkpoints and cumulativ
   page.on('request', (request) => {
     if (request.method() === 'POST') posts.push(request.url());
   });
-  await page.goto('/');
+  await page.goto('/#plan');
   const origin = page.getByRole('combobox', { name: 'Origin' });
   const destination = page.getByRole('combobox', { name: 'Destination' });
   await origin.fill('Chi');
   await expect(page.getByRole('option', { name: 'Chicago, IL, USA' })).toBeVisible();
   await origin.press('ArrowDown');
   await origin.press('Enter');
+  await continueStep(page);
   await destination.fill('Det');
   await page.getByRole('option', { name: 'Detroit, MI, USA' }).click();
+  await continueStep(page);
+  await continueStep(page);
   await page.getByLabel('Cargo weight (lb)').fill('35000');
+  await continueStep(page);
   await page.getByRole('radio', { name: '50 mi' }).check();
+  await continueStep(page);
   const result = page.waitForResponse((response) =>
     response.url().endsWith('/api/v1/route-previews'),
   );
@@ -34,6 +41,7 @@ test('real mock backend returns three routes, selected checkpoints and cumulativ
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /Route A/ })).toBeVisible();
   await page.getByRole('button', { name: /Route B/ }).click();
+  await openDetails(page);
   await expect(page.getByRole('table')).toContainText('Route B checkpoint ETAs');
   const route = data.routes[1];
   route.checkpoints
@@ -44,10 +52,12 @@ test('real mock backend returns three routes, selected checkpoints and cumulativ
   expect(route.checkpoints.at(-1).eta).toBe(route.arrival_time);
   await expect(page.getByRole('table')).toContainText('Origin');
   await expect(page.getByRole('table')).toContainText('Destination');
-  await expect(page.getByText(/ETA timezone:/)).toContainText(
+  await expect(page.getByText(/Calculated from provider/)).toContainText(
     'provider cumulative travel times',
   );
+  await editTrip(page, 'Checkpoint interval');
   await page.getByRole('radio', { name: '10 mi' }).check();
+  await continueStep(page);
   await expect(page.getByText(/Out of date/)).toBeVisible();
   expect(posts).toHaveLength(1);
   expect(

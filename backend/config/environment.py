@@ -15,13 +15,20 @@ ALLOWED_NAMES = frozenset(
         "WEATHER_MAX_HTTP_ATTEMPTS",
         "WEATHER_MAX_BILLABLE_UNITS_PER_ANALYSIS",
         "ANALYSIS_DEADLINE_S",
+        "WEATHER_CACHE_ENABLED",
+        "TOMTOM_ROUTING_DAILY_LIMIT",
+        "TOMTOM_SEARCH_DAILY_LIMIT",
+        "WEATHER_DAILY_UNIT_LIMIT",
     }
 )
 
 
 def load_environment(path: Path | None = None) -> None:
     """No interpolation, shell evaluation, frontend variables or secret logging."""
-    if os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings_test":
+    if (
+        os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings_test"
+        or os.environ.get("VERCEL") == "1"
+    ):
         return
     file = path if path is not None else Path(__file__).resolve().parents[1] / ".env"
     if not file.exists():

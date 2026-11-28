@@ -1,3 +1,9 @@
+import {
+  formatDuration,
+  formatTripTime,
+  formatTripDate,
+  formatAverageRisk,
+} from '../../domain/presentation';
 import { isEligibleForRecommendation, type PreviewRoute } from '../../api/preview';
 import { riskMetadata } from '../../domain/risk';
 
@@ -32,11 +38,14 @@ export default function RouteComparison({
       role="region"
       aria-label="Route comparison"
       tabIndex={0}
-      className="mt-4 overflow-auto rounded-xl border border-slate-200 focus-visible:ring-2 focus-visible:ring-blue-600"
+      className="mt-4 overflow-auto rounded-xl border border-slate-200 focus-visible:ring-2 focus-visible:ring-slate-600"
     >
-      <table className="w-full text-left text-xs tabular-nums">
+      <table
+        aria-label="Route comparison"
+        className="w-full text-left text-xs tabular-nums"
+      >
         <caption className="p-3 text-left text-sm font-semibold">
-          Route comparison
+          Route comparison · times in {timeZone}
         </caption>
         <thead className="bg-slate-50">
           <tr>
@@ -47,9 +56,9 @@ export default function RouteComparison({
               'Arrival',
               'Severe mi',
               'High mi',
-              'Avg risk',
-              'Max level',
-              'Known-risk miles',
+              'Avg risk (0–4)',
+              'Highest risk',
+              'Miles with known risk',
               'Status',
             ].map((label) => (
               <th key={label} scope="col" className="whitespace-nowrap p-3">
@@ -67,22 +76,18 @@ export default function RouteComparison({
                   aria-label={`Choose alternative ${String.fromCharCode(65 + route.provider_index)}`}
                   aria-pressed={route.id === selectedId}
                   onClick={() => onSelect(route.id)}
-                  className="min-h-11 min-w-11 rounded-lg px-3 text-blue-700 underline aria-pressed:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="min-h-11 min-w-11 rounded-lg px-3 text-slate-700 underline aria-pressed:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-600"
                 >
                   {String.fromCharCode(65 + route.provider_index)}
                 </button>
               </th>
               <td className="p-3">{route.distance_miles.toFixed(1)} mi</td>
-              <td className="p-3">{Math.round(route.duration_seconds / 60)} min</td>
-              <td className="min-w-40 p-3">
-                {new Intl.DateTimeFormat('en-US', {
-                  timeZone,
-                  month: 'short',
-                  day: 'numeric',
-                  hour: 'numeric',
-                  minute: '2-digit',
-                  timeZoneName: 'longOffset',
-                }).format(new Date(route.arrival_time))}
+              <td className="p-3">{formatDuration(route.duration_seconds)}</td>
+              <td
+                className="min-w-40 p-3"
+                title={formatTripDate(route.arrival_time, timeZone)}
+              >
+                {formatTripTime(route.arrival_time, timeZone)}
               </td>
               <td className="p-3">
                 {route.summary?.risk_miles.severe.toFixed(2) ?? 'No data'}
@@ -91,7 +96,7 @@ export default function RouteComparison({
                 {route.summary?.risk_miles.high.toFixed(2) ?? 'No data'}
               </td>
               <td className="p-3">
-                {route.summary?.average_risk_score?.toFixed(3) ?? 'No data'}
+                {formatAverageRisk(route.summary?.average_risk_score)}
                 {route.summary && route.summary.data_coverage_ratio < 1
                   ? ' (partial)'
                   : ''}
@@ -103,7 +108,7 @@ export default function RouteComparison({
               </td>
               <td className="p-3">
                 {route.summary
-                  ? `${(route.summary.data_coverage_ratio * 100).toFixed(1)}%`
+                  ? `${(route.summary.data_coverage_ratio * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}%`
                   : 'No data'}
               </td>
               <td className="min-w-44 p-3">{routeStatus(route)}</td>

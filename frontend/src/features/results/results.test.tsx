@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import fixture from '../../../../contracts/route-assessment.json';
-import { parsePreview } from '../../api/preview';
+import { parsePreview, type RiskLevel } from '../../api/preview';
+import { riskMetadata } from '../../domain/risk';
 import AssessmentSummary, { recommendationText } from './AssessmentSummary';
 
 afterEach(cleanup);
@@ -19,7 +20,21 @@ describe('backend assessment presentation', () => {
     expect(
       screen.getByText(/has the fewest|has the lowest|only eligible|tie-break/),
     ).toBeDefined();
-    expect(screen.getAllByText(/\? No data/)).toHaveLength(3);
+    for (const [index, article] of screen.getAllByRole('article').entries()) {
+      const expected = Object.entries(data.routes[index].summary!.risk_miles)
+        .filter(([, miles]) => miles > 0)
+        .map(([level, miles]) => [
+          `${riskMetadata[level as RiskLevel].symbol} ${riskMetadata[level as RiskLevel].label}`,
+          `${miles.toFixed(2)} mi`,
+        ]);
+      const displayed = Array.from(article.querySelectorAll('.risk-chip')).map(
+        (chip) => [
+          chip.querySelector('dt')!.textContent,
+          chip.querySelector('dd')!.textContent,
+        ],
+      );
+      expect(displayed).toEqual(expected);
+    }
   });
 
   it.each(['insufficient_data', 'no_eligible_route', 'no_routes'] as const)(

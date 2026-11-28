@@ -1,6 +1,8 @@
 """Single fixed-host request, no retries, no redirects and no raw error exposure."""
 
 import json
+import logging
+import os
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -9,12 +11,15 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from django.core.cache import caches
+
 from apps.routing.tomtom import (
     ProviderBadResponse,
     ProviderQuotaExhausted,
     ProviderTimeout,
     ProviderUnavailable,
 )
+from config.provider_limits import configured_limit, reserve_daily
 
 MAX_BODY_BYTES = 8 * 1024 * 1024
 _deadline: ContextVar[float | None] = ContextVar("routing_deadline", default=None)
@@ -52,6 +57,21 @@ class TomTomHTTP:
             ("/routing/1/calculateRoute/", "/search/2/search/")
         ) or any(c in path for c in ("?", "#", "\r", "\n")):
             raise ValueError("Only approved TomTom resource paths are allowed.")
+        remaining_timeout()
+        if os.environ.get("PROVIDER_MODE") == "live":
+            if caches["provider_limits"].get("tomtom-access-rejected"):
+                raise ProviderUnavailable("Provider access was rejected.")
+            routing = path.startswith("/routing/")
+            reserve_daily(
+                "tomtom-routing" if routing else "tomtom-search",
+                1,
+                configured_limit(
+                    "TOMTOM_ROUTING_DAILY_LIMIT"
+                    if routing
+                    else "TOMTOM_SEARCH_DAILY_LIMIT",
+                    100,
+                ),
+            )
         query = urlencode(params + (("key", self._api_key),))
         request = Request(
             "https://api.tomtom.com" + path + "?" + query,
@@ -95,6 +115,15 @@ class TomTomHTTP:
             remaining_timeout()
             return value
         except HTTPError as error:
+            if error.code in {401, 402, 403, 451}:
+                if os.environ.get("PROVIDER_MODE") == "live":
+                    caches["provider_limits"].set(
+                        "tomtom-access-rejected", True, timeout=None
+                    )
+                logging.getLogger(__name__).error(
+                    "tomtom_access_rejected status=%s", error.code
+                )
+                raise ProviderUnavailable("Provider access was rejected.") from None
             if error.code == 429:
                 delay = error.headers.get("Retry-After", "") if error.headers else ""
                 retry_after = (
